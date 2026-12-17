@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/sample_quizzes.dart';
 import '../models/topic.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -25,6 +26,8 @@ class TopicDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasQuiz = sampleQuizzes.any((q) => q.topicId == topic.id);
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -116,20 +119,24 @@ class TopicDetailScreen extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: onTestKnowledge ??
-                    () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => QuizScreen(
-                            topic: topic,
-                            topicIndex: topicIndex,
-                            appState: appState,
-                          ),
-                        ),
-                      );
-                    },
+                onPressed: hasQuiz
+                    ? (onTestKnowledge ??
+                        () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => QuizScreen(
+                                topic: topic,
+                                topicIndex: topicIndex,
+                                appState: appState,
+                              ),
+                            ),
+                          );
+                        })
+                    : null,
                 icon: const Icon(Icons.quiz_outlined),
-                label: const Text('Test Your Knowledge'),
+                label: Text(
+                  hasQuiz ? 'Test Your Knowledge' : 'Quiz coming soon',
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.sm),

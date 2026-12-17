@@ -136,4 +136,19 @@ void main() {
     expect(find.text('Traffic Rules'), findsOneWidget);
     expect(find.text('Online Rights'), findsNothing);
   });
+
+  testWidgets('TopicDetailScreen disables quiz button when no quiz exists',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.tap(find.text('Explore Topics'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'Right to Information');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Right to Information').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Quiz coming soon'), findsOneWidget);
+    expect(find.text('Test Your Knowledge'), findsNothing);
+  });
 }

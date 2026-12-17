@@ -27,5 +27,14 @@ void main() {
     await tester.pump();
 
     expect(find.byIcon(Icons.star), findsOneWidget);
+
+    await tester.tap(find.text('Workplace Safety'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Examples'), findsOneWidget);
+    expect(find.text('Key Points'), findsOneWidget);
+    expect(find.text('Law References'), findsOneWidget);
+    expect(find.text('Test Your Knowledge'), findsOneWidget);
+    expect(find.text('Quick Reference'), findsOneWidget);
   });
 }

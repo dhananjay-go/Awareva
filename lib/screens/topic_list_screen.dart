@@ -6,6 +6,7 @@ import '../models/topic.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/progress.dart';
+import 'topic_detail_screen.dart';
 
 /// Displays the list of legal-awareness topics with bookmarks and progress badges.
 class TopicListScreen extends StatelessWidget {
@@ -45,7 +46,19 @@ class TopicListScreen extends StatelessWidget {
                   onBookmarkToggle: () => appState.toggleBookmark(index),
                   onTap: () {
                     appState.currentTopicId = index;
-                    onTopicTap?.call(index, topic);
+                    if (onTopicTap != null) {
+                      onTopicTap!.call(index, topic);
+                    } else {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => TopicDetailScreen(
+                            topic: topic,
+                            topicIndex: index,
+                            appState: appState,
+                          ),
+                        ),
+                      );
+                    }
                   },
                 ),
               );

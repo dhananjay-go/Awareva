@@ -74,6 +74,39 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Correct!'), findsOneWidget);
+
+    // Finish remaining 2 questions
+    await tester.ensureVisible(find.text('Next Question'));
+    await tester.tap(find.text('Next Question'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.text('When the task poses an imminent danger to life or health'),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Next Question'));
+    await tester.tap(find.text('Next Question'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.text('To support medical care and statutory compensation claims'),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Finish Quiz'));
+    await tester.tap(find.text('Finish Quiz'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Quiz Complete'), findsOneWidget);
+    expect(find.text('3 / 4'), findsOneWidget);
+    expect(find.text('75%'), findsOneWidget);
+    expect(find.text('Retry Quiz'), findsOneWidget);
+    expect(find.text('Back to Topic'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Retry Quiz'));
+    await tester.tap(find.text('Retry Quiz'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Question 1 of 4'), findsOneWidget);
   });
 
   testWidgets('TopicListScreen filters by search query and category chips',

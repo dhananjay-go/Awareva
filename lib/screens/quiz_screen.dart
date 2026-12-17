@@ -59,6 +59,15 @@ class _QuizScreenState extends State<QuizScreen> {
     }
   }
 
+  void _retryQuiz() {
+    setState(() {
+      _currentIndex = 0;
+      _selectedOption = null;
+      _score = 0;
+      _completed = false;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -75,6 +84,7 @@ class _QuizScreenState extends State<QuizScreen> {
                     total: _questions.length,
                     bestScore:
                         widget.appState.getBestScore(widget.topicIndex) ?? _score,
+                    onRetry: _retryQuiz,
                     onBack: () => Navigator.of(context).pop(),
                   )
                 : _buildQuestionView(),
@@ -242,18 +252,32 @@ class _QuizResultView extends StatelessWidget {
     required this.score,
     required this.total,
     required this.bestScore,
+    required this.onRetry,
     required this.onBack,
   });
 
   final int score;
   final int total;
   final int bestScore;
+  final VoidCallback onRetry;
   final VoidCallback onBack;
+
+  String _friendlyMessage(int percentage) {
+    if (percentage >= 80) {
+      return 'Great job! You have a strong grasp of this topic.';
+    }
+    if (percentage >= 50) {
+      return 'Good effort! Review the key points and try again.';
+    }
+    return 'Keep learning! Revisit the topic summary and give it another try.';
+  }
 
   @override
   Widget build(BuildContext context) {
+    final percentage = getQuizPercentage(score, total);
+
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Card(
           margin: EdgeInsets.zero,
@@ -264,26 +288,64 @@ class _QuizResultView extends StatelessWidget {
               children: [
                 const Icon(
                   Icons.emoji_events_outlined,
-                  size: 48,
+                  size: 52,
                   color: AppColors.accent,
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text('Quiz Complete', style: AppTextStyles.displayTitle),
                 const SizedBox(height: AppSpacing.sm),
                 Text(
-                  'Score: ${formatScore(score, total)}',
-                  style: AppTextStyles.sectionTitle,
+                  '$score / $total',
+                  style: AppTextStyles.displayTitle.copyWith(
+                    color: AppColors.primary,
+                    fontSize: 32,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  'Best: ${formatScore(bestScore, total)}',
+                  '$percentage%',
+                  style: AppTextStyles.sectionTitle.copyWith(
+                    color: percentage >= 70
+                        ? AppColors.statusSuccess
+                        : AppColors.statusWarning,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  _friendlyMessage(percentage),
+                  style: AppTextStyles.body,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Best Score: ${formatScore(bestScore, total)}',
                   style: AppTextStyles.bodyMuted,
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton(
+                  child: ElevatedButton.icon(
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Retry Quiz'),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
                     onPressed: onBack,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      side: const BorderSide(color: AppColors.primary),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                        vertical: AppSpacing.md,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                      ),
+                    ),
                     child: const Text('Back to Topic'),
                   ),
                 ),

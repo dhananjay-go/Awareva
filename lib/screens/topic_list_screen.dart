@@ -26,7 +26,8 @@ class TopicListScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Legal Topics'),
       ),
-      body: ListenableBuilder(
+      body: SafeArea(
+        child: ListenableBuilder(
         listenable: appState,
         builder: (context, _) {
           return ListView.builder(
@@ -65,6 +66,7 @@ class TopicListScreen extends StatelessWidget {
             },
           );
         },
+        ),
       ),
     );
   }

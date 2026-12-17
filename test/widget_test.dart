@@ -36,5 +36,21 @@ void main() {
     expect(find.text('Law References'), findsOneWidget);
     expect(find.text('Test Your Knowledge'), findsOneWidget);
     expect(find.text('Quick Reference'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Quick Reference'));
+    await tester.tap(find.text('Quick Reference'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Workplace Safety — Reference'), findsOneWidget);
+    await tester.ensureVisible(find.text('Back to Topic'));
+    await tester.tap(find.text('Back to Topic'));
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Test Your Knowledge'));
+    await tester.tap(find.text('Test Your Knowledge'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Workplace Safety Quiz'), findsOneWidget);
+    expect(find.text('Question 1 of 4'), findsOneWidget);
   });
 }

@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../models/topic.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import 'quiz_screen.dart';
+import 'reference_screen.dart';
 
 /// Displays full educational details, examples, key points, and law references for a [Topic].
 class TopicDetailScreen extends StatelessWidget {
@@ -44,7 +46,8 @@ class TopicDetailScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: SingleChildScrollView(
+      body: SafeArea(
+        child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -113,7 +116,18 @@ class TopicDetailScreen extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: onTestKnowledge ?? () {},
+                onPressed: onTestKnowledge ??
+                    () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => QuizScreen(
+                            topic: topic,
+                            topicIndex: topicIndex,
+                            appState: appState,
+                          ),
+                        ),
+                      );
+                    },
                 icon: const Icon(Icons.quiz_outlined),
                 label: const Text('Test Your Knowledge'),
               ),
@@ -122,7 +136,14 @@ class TopicDetailScreen extends StatelessWidget {
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: onQuickReference ?? () {},
+                onPressed: onQuickReference ??
+                    () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ReferenceScreen(topic: topic),
+                        ),
+                      );
+                    },
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.primary,
                   side: const BorderSide(color: AppColors.primary),
@@ -140,6 +161,7 @@ class TopicDetailScreen extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.lg),
           ],
+        ),
         ),
       ),
     );

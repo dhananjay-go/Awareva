@@ -1,0 +1,295 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../data/sample_quizzes.dart';
+import '../models/quiz_question.dart';
+import '../models/topic.dart';
+import '../state/app_state.dart';
+import '../theme/app_theme.dart';
+import '../utils/progress.dart';
+
+/// Interactive multiple-choice quiz screen for a [Topic].
+class QuizScreen extends StatefulWidget {
+  const QuizScreen({
+    super.key,
+    required this.topic,
+    required this.topicIndex,
+    required this.appState,
+  });
+
+  final Topic topic;
+  final int topicIndex;
+  final AppState appState;
+
+  @override
+  State<QuizScreen> createState() => _QuizScreenState();
+}
+
+class _QuizScreenState extends State<QuizScreen> {
+  late final List<QuizQuestion> _questions = sampleQuizzes
+      .where((q) => q.topicId == widget.topic.id)
+      .toList();
+
+  int _currentIndex = 0;
+  int? _selectedOption;
+  int _score = 0;
+  bool _completed = false;
+
+  void _selectOption(int index) {
+    if (_selectedOption != null) return;
+    final question = _questions[_currentIndex];
+    setState(() {
+      _selectedOption = index;
+      if (index == question.correctIndex) {
+        _score++;
+      }
+    });
+  }
+
+  void _nextStep() {
+    if (_currentIndex + 1 < _questions.length) {
+      setState(() {
+        _currentIndex++;
+        _selectedOption = null;
+      });
+    } else {
+      widget.appState.setBestScore(widget.topicIndex, _score);
+      setState(() {
+        _completed = true;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: Text('${widget.topic.title} Quiz'),
+      ),
+      body: SafeArea(
+        child: _questions.isEmpty
+            ? _EmptyQuizView(onBack: () => Navigator.of(context).pop())
+            : _completed
+                ? _QuizResultView(
+                    score: _score,
+                    total: _questions.length,
+                    bestScore:
+                        widget.appState.getBestScore(widget.topicIndex) ?? _score,
+                    onBack: () => Navigator.of(context).pop(),
+                  )
+                : _buildQuestionView(),
+      ),
+    );
+  }
+
+  Widget _buildQuestionView() {
+    final question = _questions[_currentIndex];
+    final answered = _selectedOption != null;
+    final isLast = _currentIndex + 1 == _questions.length;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Question ${_currentIndex + 1} of ${_questions.length}',
+            style: AppTextStyles.label.copyWith(color: AppColors.primary),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(question.question, style: AppTextStyles.sectionTitle),
+          const SizedBox(height: AppSpacing.md),
+          for (var i = 0; i < question.options.length; i++) ...[
+            _OptionTile(
+              label: question.options[i],
+              isSelected: _selectedOption == i,
+              isCorrect: i == question.correctIndex,
+              showFeedback: answered,
+              onTap: () => _selectOption(i),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          if (answered) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Card(
+              margin: EdgeInsets.zero,
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _selectedOption == question.correctIndex
+                          ? 'Correct!'
+                          : 'Not quite right',
+                      style: AppTextStyles.cardTitle.copyWith(
+                        color: _selectedOption == question.correctIndex
+                            ? AppColors.statusSuccess
+                            : AppColors.statusError,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(question.explanation, style: AppTextStyles.bodyMuted),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _nextStep,
+                child: Text(isLast ? 'Finish Quiz' : 'Next Question'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _OptionTile extends StatelessWidget {
+  const _OptionTile({
+    required this.label,
+    required this.isSelected,
+    required this.isCorrect,
+    required this.showFeedback,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool isSelected;
+  final bool isCorrect;
+  final bool showFeedback;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    Color borderColor = AppColors.border;
+    Color fillColor = AppColors.surface;
+
+    if (showFeedback) {
+      if (isCorrect) {
+        borderColor = AppColors.statusSuccess;
+        fillColor = AppColors.statusSuccess.withValues(alpha: 0.08);
+      } else if (isSelected) {
+        borderColor = AppColors.statusError;
+        fillColor = AppColors.statusError.withValues(alpha: 0.08);
+      }
+    }
+
+    return Material(
+      color: fillColor,
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        onTap: showFeedback ? null : onTap,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: borderColor, width: 1.5),
+          ),
+          child: Text(label, style: AppTextStyles.body),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuizResultView extends StatelessWidget {
+  const _QuizResultView({
+    required this.score,
+    required this.total,
+    required this.bestScore,
+    required this.onBack,
+  });
+
+  final int score;
+  final int total;
+  final int bestScore;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.emoji_events_outlined,
+                  size: 48,
+                  color: AppColors.accent,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text('Quiz Complete', style: AppTextStyles.displayTitle),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  'Score: ${formatScore(score, total)}',
+                  style: AppTextStyles.sectionTitle,
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  'Best: ${formatScore(bestScore, total)}',
+                  style: AppTextStyles.bodyMuted,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    onPressed: onBack,
+                    child: const Text('Back to Topic'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyQuizView extends StatelessWidget {
+  const _EmptyQuizView({required this.onBack});
+
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.quiz_outlined,
+              size: 48,
+              color: AppColors.textSecondary,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              'No quiz questions available for this topic yet.',
+              style: AppTextStyles.bodyMuted,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            ElevatedButton(
+              onPressed: onBack,
+              child: const Text('Back to Topic'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

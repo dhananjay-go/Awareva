@@ -96,11 +96,22 @@ class _QuizScreenState extends State<QuizScreen> {
             'Question ${_currentIndex + 1} of ${_questions.length}',
             style: AppTextStyles.label.copyWith(color: AppColors.primary),
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.xs),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            child: LinearProgressIndicator(
+              value: (_currentIndex + 1) / _questions.length,
+              minHeight: 6,
+              backgroundColor: AppColors.surfaceMuted,
+              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.accent),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
           Text(question.question, style: AppTextStyles.sectionTitle),
           const SizedBox(height: AppSpacing.md),
           for (var i = 0; i < question.options.length; i++) ...[
             _OptionTile(
+              optionIndex: i,
               label: question.options[i],
               isSelected: _selectedOption == i,
               isCorrect: i == question.correctIndex,
@@ -151,6 +162,7 @@ class _QuizScreenState extends State<QuizScreen> {
 
 class _OptionTile extends StatelessWidget {
   const _OptionTile({
+    required this.optionIndex,
     required this.label,
     required this.isSelected,
     required this.isCorrect,
@@ -158,6 +170,7 @@ class _OptionTile extends StatelessWidget {
     required this.onTap,
   });
 
+  final int optionIndex;
   final String label;
   final bool isSelected;
   final bool isCorrect;
@@ -168,16 +181,24 @@ class _OptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     Color borderColor = AppColors.border;
     Color fillColor = AppColors.surface;
+    IconData? statusIcon;
+    Color? statusColor;
 
     if (showFeedback) {
       if (isCorrect) {
         borderColor = AppColors.statusSuccess;
         fillColor = AppColors.statusSuccess.withValues(alpha: 0.08);
+        statusIcon = Icons.check_circle;
+        statusColor = AppColors.statusSuccess;
       } else if (isSelected) {
         borderColor = AppColors.statusError;
         fillColor = AppColors.statusError.withValues(alpha: 0.08);
+        statusIcon = Icons.cancel;
+        statusColor = AppColors.statusError;
       }
     }
+
+    final letter = String.fromCharCode(65 + optionIndex);
 
     return Material(
       color: fillColor,
@@ -192,7 +213,24 @@ class _OptionTile extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.md),
             border: Border.all(color: borderColor, width: 1.5),
           ),
-          child: Text(label, style: AppTextStyles.body),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 14,
+                backgroundColor: AppColors.surfaceMuted,
+                child: Text(
+                  letter,
+                  style: AppTextStyles.label.copyWith(color: AppColors.primary),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(child: Text(label, style: AppTextStyles.body)),
+              if (statusIcon != null) ...[
+                const SizedBox(width: AppSpacing.sm),
+                Icon(statusIcon, color: statusColor, size: 20),
+              ],
+            ],
+          ),
         ),
       ),
     );

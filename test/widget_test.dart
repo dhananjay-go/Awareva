@@ -52,6 +52,28 @@ void main() {
 
     expect(find.text('Workplace Safety Quiz'), findsOneWidget);
     expect(find.text('Question 1 of 4'), findsOneWidget);
+
+    // Select an incorrect option on Question 1
+    await tester.tap(find.text('The employee must purchase it out of pocket'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Not quite right'), findsOneWidget);
+    expect(find.textContaining('Employers have a legal duty'), findsOneWidget);
+    expect(find.text('Next Question'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Next Question'));
+    await tester.tap(find.text('Next Question'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Question 2 of 4'), findsOneWidget);
+
+    // Select the correct option on Question 2
+    await tester.tap(
+      find.text('Investigate and address the hazard without retaliating'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Correct!'), findsOneWidget);
   });
 
   testWidgets('TopicListScreen filters by search query and category chips',

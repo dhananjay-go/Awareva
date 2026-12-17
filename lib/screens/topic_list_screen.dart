@@ -184,6 +184,10 @@ class _TopicListScreenState extends State<TopicListScreen> {
                               widget.appState,
                               sampleQuizzes,
                             );
+                            final bestScore =
+                                widget.appState.getBestScore(topicIndex);
+                            final totalQuestions =
+                                countTopicQuestions(topicIndex, sampleQuizzes);
 
                             return Padding(
                               padding:
@@ -192,6 +196,10 @@ class _TopicListScreenState extends State<TopicListScreen> {
                                 topic: topic,
                                 isBookmarked: isBookmarked,
                                 status: status,
+                                bestScoreText: bestScore != null &&
+                                        totalQuestions > 0
+                                    ? 'Best: ${formatScore(bestScore, totalQuestions)}'
+                                    : null,
                                 onBookmarkToggle: () =>
                                     widget.appState.toggleBookmark(topicIndex),
                                 onTap: () {
@@ -229,6 +237,7 @@ class _TopicCard extends StatelessWidget {
     required this.topic,
     required this.isBookmarked,
     required this.status,
+    required this.bestScoreText,
     required this.onBookmarkToggle,
     required this.onTap,
   });
@@ -236,6 +245,7 @@ class _TopicCard extends StatelessWidget {
   final Topic topic;
   final bool isBookmarked;
   final String status;
+  final String? bestScoreText;
   final VoidCallback onBookmarkToggle;
   final VoidCallback onTap;
 
@@ -282,6 +292,12 @@ class _TopicCard extends StatelessWidget {
                           backgroundColor: statusColor.withValues(alpha: 0.12),
                           textColor: statusColor,
                         ),
+                        if (bestScoreText != null)
+                          _Badge(
+                            label: bestScoreText!,
+                            backgroundColor: AppColors.surfaceMuted,
+                            textColor: AppColors.primary,
+                          ),
                       ],
                     ),
                   ),

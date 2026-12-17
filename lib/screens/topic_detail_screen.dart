@@ -4,6 +4,7 @@ import '../data/sample_quizzes.dart';
 import '../models/topic.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../utils/progress.dart';
 import 'quiz_screen.dart';
 import 'reference_screen.dart';
 
@@ -55,19 +56,43 @@ class TopicDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.sm,
-                vertical: AppSpacing.xs,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.accentSoft,
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-              ),
-              child: Text(
-                topic.category,
-                style: AppTextStyles.label.copyWith(color: AppColors.primary),
-              ),
+            ListenableBuilder(
+              listenable: appState,
+              builder: (context, _) {
+                final status =
+                    getTopicStatus(topicIndex, appState, sampleQuizzes);
+                final bestScore = appState.getBestScore(topicIndex);
+                final totalQuestions =
+                    countTopicQuestions(topicIndex, sampleQuizzes);
+                final statusColor = status == 'Completed'
+                    ? AppColors.statusSuccess
+                    : status == 'In Progress'
+                        ? AppColors.statusWarning
+                        : AppColors.textSecondary;
+
+                return Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    _DetailBadge(
+                      label: topic.category,
+                      backgroundColor: AppColors.accentSoft,
+                      textColor: AppColors.primary,
+                    ),
+                    _DetailBadge(
+                      label: status,
+                      backgroundColor: statusColor.withValues(alpha: 0.12),
+                      textColor: statusColor,
+                    ),
+                    if (bestScore != null && totalQuestions > 0)
+                      _DetailBadge(
+                        label: 'Best: ${formatScore(bestScore, totalQuestions)}',
+                        backgroundColor: AppColors.surfaceMuted,
+                        textColor: AppColors.primary,
+                      ),
+                  ],
+                );
+              },
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
@@ -229,6 +254,36 @@ class _SectionCard extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _DetailBadge extends StatelessWidget {
+  const _DetailBadge({
+    required this.label,
+    required this.backgroundColor,
+    required this.textColor,
+  });
+
+  final String label;
+  final Color backgroundColor;
+  final Color textColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Text(
+        label,
+        style: AppTextStyles.label.copyWith(color: textColor),
       ),
     );
   }

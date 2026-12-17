@@ -53,4 +53,32 @@ void main() {
     expect(find.text('Workplace Safety Quiz'), findsOneWidget);
     expect(find.text('Question 1 of 4'), findsOneWidget);
   });
+
+  testWidgets('TopicListScreen filters by search query and category chips',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.tap(find.text('Explore Topics'));
+    await tester.pumpAndSettle();
+
+    // Filter by category chip
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Digital & Privacy'));
+    await tester.pumpAndSettle();
+    expect(find.text('Online Rights'), findsOneWidget);
+    expect(find.text('Workplace Safety'), findsNothing);
+
+    // Reset to All
+    await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
+    await tester.pumpAndSettle();
+    expect(find.text('Workplace Safety'), findsOneWidget);
+
+    // Case-insensitive search
+    await tester.enterText(find.byType(TextField), 'helmet');
+    await tester.pumpAndSettle();
+    expect(find.text('No topics match your search'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'TRAFFIC');
+    await tester.pumpAndSettle();
+    expect(find.text('Traffic Rules'), findsOneWidget);
+    expect(find.text('Online Rights'), findsNothing);
+  });
 }

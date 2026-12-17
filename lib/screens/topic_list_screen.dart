@@ -8,8 +8,9 @@ import '../theme/app_theme.dart';
 import '../utils/progress.dart';
 import 'topic_detail_screen.dart';
 
-/// Displays the list of legal-awareness topics with bookmarks and progress badges.
-class TopicListScreen extends StatelessWidget {
+/// Displays legal-awareness topics with keyword search, category chips,
+/// bookmarks, and progress badges.
+class TopicListScreen extends StatefulWidget {
   const TopicListScreen({
     super.key,
     required this.appState,
@@ -20,52 +21,203 @@ class TopicListScreen extends StatelessWidget {
   final void Function(int topicIndex, Topic topic)? onTopicTap;
 
   @override
+  State<TopicListScreen> createState() => _TopicListScreenState();
+}
+
+class _TopicListScreenState extends State<TopicListScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+  String _selectedCategory = 'All';
+
+  late final List<String> _categories = [
+    'All',
+    ...sampleTopics.map((t) => t.category).toSet(),
+  ];
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<({int index, Topic topic})> _filteredTopics() {
+    final query = _searchQuery.trim().toLowerCase();
+    final results = <({int index, Topic topic})>[];
+
+    for (var i = 0; i < sampleTopics.length; i++) {
+      final topic = sampleTopics[i];
+      final matchesCategory =
+          _selectedCategory == 'All' || topic.category == _selectedCategory;
+      if (!matchesCategory) continue;
+
+      if (query.isNotEmpty) {
+        final haystack =
+            '${topic.title} ${topic.summary} ${topic.category}'.toLowerCase();
+        if (!haystack.contains(query)) continue;
+      }
+
+      results.add((index: i, topic: topic));
+    }
+
+    return results;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final filtered = _filteredTopics();
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text('Legal Topics'),
       ),
       body: SafeArea(
-        child: ListenableBuilder(
-        listenable: appState,
-        builder: (context, _) {
-          return ListView.builder(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            itemCount: sampleTopics.length,
-            itemBuilder: (context, index) {
-              final topic = sampleTopics[index];
-              final isBookmarked = appState.isBookmarked(index);
-              final status = getTopicStatus(index, appState, sampleQuizzes);
-
-              return Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                child: _TopicCard(
-                  topic: topic,
-                  isBookmarked: isBookmarked,
-                  status: status,
-                  onBookmarkToggle: () => appState.toggleBookmark(index),
-                  onTap: () {
-                    appState.currentTopicId = index;
-                    if (onTopicTap != null) {
-                      onTopicTap!.call(index, topic);
-                    } else {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => TopicDetailScreen(
-                            topic: topic,
-                            topicIndex: index,
-                            appState: appState,
-                          ),
-                        ),
-                      );
-                    }
-                  },
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.md,
+                AppSpacing.sm,
+              ),
+              child: TextField(
+                controller: _searchController,
+                onChanged: (value) => setState(() => _searchQuery = value),
+                decoration: InputDecoration(
+                  hintText: 'Search topics by title, summary, or category',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _searchQuery.isNotEmpty
+                      ? IconButton(
+                          tooltip: 'Clear search',
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _searchQuery = '');
+                          },
+                          icon: const Icon(Icons.clear),
+                        )
+                      : null,
+                  filled: true,
+                  fillColor: AppColors.surface,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.sm,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderSide: const BorderSide(color: AppColors.border),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    borderSide: const BorderSide(color: AppColors.border),
+                  ),
                 ),
-              );
-            },
-          );
-        },
+              ),
+            ),
+            SizedBox(
+              height: 44,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                itemCount: _categories.length,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(width: AppSpacing.sm),
+                itemBuilder: (context, index) {
+                  final category = _categories[index];
+                  final selected = category == _selectedCategory;
+                  return ChoiceChip(
+                    label: Text(category),
+                    selected: selected,
+                    selectedColor: AppColors.primary,
+                    backgroundColor: AppColors.surface,
+                    labelStyle: AppTextStyles.label.copyWith(
+                      color: selected ? Colors.white : AppColors.textPrimary,
+                    ),
+                    side: BorderSide(
+                      color: selected ? AppColors.primary : AppColors.border,
+                    ),
+                    onSelected: (_) {
+                      setState(() => _selectedCategory = category);
+                    },
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Expanded(
+              child: filtered.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.search_off,
+                              size: 48,
+                              color: AppColors.textSecondary,
+                            ),
+                            const SizedBox(height: AppSpacing.sm),
+                            Text(
+                              'No topics match your search',
+                              style: AppTextStyles.sectionTitle,
+                              textAlign: TextAlign.center,
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : ListenableBuilder(
+                      listenable: widget.appState,
+                      builder: (context, _) {
+                        return ListView.builder(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          itemCount: filtered.length,
+                          itemBuilder: (context, i) {
+                            final item = filtered[i];
+                            final topicIndex = item.index;
+                            final topic = item.topic;
+                            final isBookmarked =
+                                widget.appState.isBookmarked(topicIndex);
+                            final status = getTopicStatus(
+                              topicIndex,
+                              widget.appState,
+                              sampleQuizzes,
+                            );
+
+                            return Padding(
+                              padding:
+                                  const EdgeInsets.only(bottom: AppSpacing.md),
+                              child: _TopicCard(
+                                topic: topic,
+                                isBookmarked: isBookmarked,
+                                status: status,
+                                onBookmarkToggle: () =>
+                                    widget.appState.toggleBookmark(topicIndex),
+                                onTap: () {
+                                  widget.appState.currentTopicId = topicIndex;
+                                  if (widget.onTopicTap != null) {
+                                    widget.onTopicTap!.call(topicIndex, topic);
+                                  } else {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) => TopicDetailScreen(
+                                          topic: topic,
+                                          topicIndex: topicIndex,
+                                          appState: widget.appState,
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                },
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+            ),
+          ],
         ),
       ),
     );

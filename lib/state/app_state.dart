@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+
+import '../utils/storage.dart';
 
 /// Holds application-wide state for bookmarked topics and quiz best scores.
 class AppState extends ChangeNotifier {
@@ -18,11 +22,24 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Toggles the bookmark status for [id] and notifies listeners.
+  /// Loads persisted bookmarks and best scores on app startup.
+  Future<void> loadFromStorage() async {
+    final data = await AppStorage.loadAll();
+    _bookmarkedTopicIds
+      ..clear()
+      ..addAll(data.bookmarks);
+    _bestScores
+      ..clear()
+      ..addAll(data.scores);
+    notifyListeners();
+  }
+
+  /// Toggles the bookmark status for [id], saves to storage, and notifies listeners.
   void toggleBookmark(int id) {
     if (!_bookmarkedTopicIds.add(id)) {
       _bookmarkedTopicIds.remove(id);
     }
+    unawaited(AppStorage.saveBookmarks(_bookmarkedTopicIds));
     notifyListeners();
   }
 
@@ -34,6 +51,7 @@ class AppState extends ChangeNotifier {
     final existing = _bestScores[topicId];
     if (existing == null || score > existing) {
       _bestScores[topicId] = score;
+      unawaited(AppStorage.saveScores(_bestScores));
       notifyListeners();
     }
   }

@@ -32,7 +32,7 @@ class TopicDetailScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text(topic.title),
+        title: Text(topic.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           ListenableBuilder(
             listenable: appState,
@@ -52,148 +52,155 @@ class TopicDetailScreen extends StatelessWidget {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ListenableBuilder(
-              listenable: appState,
-              builder: (context, _) {
-                final status =
-                    getTopicStatus(topicIndex, appState, sampleQuizzes);
-                final bestScore = appState.getBestScore(topicIndex);
-                final totalQuestions =
-                    countTopicQuestions(topicIndex, sampleQuizzes);
-                final statusColor = status == 'Completed'
-                    ? AppColors.statusSuccess
-                    : status == 'In Progress'
-                        ? AppColors.statusWarning
-                        : AppColors.textSecondary;
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ListenableBuilder(
+                listenable: appState,
+                builder: (context, _) {
+                  final status = getTopicStatus(
+                    topicIndex,
+                    appState,
+                    sampleQuizzes,
+                  );
+                  final bestScore = appState.getBestScore(topicIndex);
+                  final totalQuestions = countTopicQuestions(
+                    topicIndex,
+                    sampleQuizzes,
+                  );
+                  final statusColor = status == 'Completed'
+                      ? AppColors.statusSuccess
+                      : status == 'In Progress'
+                      ? AppColors.statusWarning
+                      : AppColors.textSecondary;
 
-                return Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    _DetailBadge(
-                      label: topic.category,
-                      backgroundColor: AppColors.accentSoft,
-                      textColor: AppColors.primary,
-                    ),
-                    _DetailBadge(
-                      label: status,
-                      backgroundColor: statusColor.withValues(alpha: 0.12),
-                      textColor: statusColor,
-                    ),
-                    if (bestScore != null && totalQuestions > 0)
+                  return Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.xs,
+                    children: [
                       _DetailBadge(
-                        label: 'Best: ${formatScore(bestScore, totalQuestions)}',
-                        backgroundColor: AppColors.surfaceMuted,
+                        label: topic.category,
+                        backgroundColor: AppColors.accentSoft,
                         textColor: AppColors.primary,
                       ),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              topic.title,
-              style: AppTextStyles.displayTitle.copyWith(
-                color: AppColors.primary,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(topic.summary, style: AppTextStyles.body),
-            const SizedBox(height: AppSpacing.md),
-            Card(
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Overview', style: AppTextStyles.sectionTitle),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(topic.explanation, style: AppTextStyles.body),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _SectionCard(
-              title: 'Examples',
-              icon: Icons.lightbulb_outline,
-              iconColor: AppColors.accent,
-              items: topic.examples,
-              numbered: true,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _SectionCard(
-              title: 'Key Points',
-              icon: Icons.check_circle_outline,
-              iconColor: AppColors.statusSuccess,
-              items: topic.keyPoints,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            _SectionCard(
-              title: 'Law References',
-              icon: Icons.gavel_outlined,
-              iconColor: AppColors.primary,
-              items: topic.lawReferences,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: hasQuiz
-                    ? (onTestKnowledge ??
-                        () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => QuizScreen(
-                                topic: topic,
-                                topicIndex: topicIndex,
-                                appState: appState,
-                              ),
-                            ),
-                          );
-                        })
-                    : null,
-                icon: const Icon(Icons.quiz_outlined),
-                label: Text(
-                  hasQuiz ? 'Test Your Knowledge' : 'Quiz coming soon',
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: onQuickReference ??
-                    () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => ReferenceScreen(topic: topic),
+                      _DetailBadge(
+                        label: status,
+                        backgroundColor: statusColor.withValues(alpha: 0.12),
+                        textColor: statusColor,
+                      ),
+                      if (bestScore != null && totalQuestions > 0)
+                        _DetailBadge(
+                          label:
+                              'Best: ${formatScore(bestScore, totalQuestions)}',
+                          backgroundColor: AppColors.surfaceMuted,
+                          textColor: AppColors.primary,
                         ),
-                      );
-                    },
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  side: const BorderSide(color: AppColors.primary),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.lg,
-                    vertical: AppSpacing.md,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(AppRadius.md),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                topic.title,
+                style: AppTextStyles.displayTitle.copyWith(
+                  color: AppColors.primary,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(topic.summary, style: AppTextStyles.body),
+              const SizedBox(height: AppSpacing.md),
+              Card(
+                margin: EdgeInsets.zero,
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Overview', style: AppTextStyles.sectionTitle),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text(topic.explanation, style: AppTextStyles.body),
+                    ],
                   ),
                 ),
-                icon: const Icon(Icons.menu_book_outlined),
-                label: const Text('Quick Reference'),
               ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-          ],
-        ),
+              const SizedBox(height: AppSpacing.md),
+              _SectionCard(
+                title: 'Examples',
+                icon: Icons.lightbulb_outline,
+                iconColor: AppColors.accent,
+                items: topic.examples,
+                numbered: true,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _SectionCard(
+                title: 'Key Points',
+                icon: Icons.check_circle_outline,
+                iconColor: AppColors.statusSuccess,
+                items: topic.keyPoints,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _SectionCard(
+                title: 'Law References',
+                icon: Icons.gavel_outlined,
+                iconColor: AppColors.primary,
+                items: topic.lawReferences,
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: hasQuiz
+                      ? (onTestKnowledge ??
+                            () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => QuizScreen(
+                                    topic: topic,
+                                    topicIndex: topicIndex,
+                                    appState: appState,
+                                  ),
+                                ),
+                              );
+                            })
+                      : null,
+                  icon: const Icon(Icons.quiz_outlined),
+                  label: Text(
+                    hasQuiz ? 'Test Your Knowledge' : 'Quiz coming soon',
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed:
+                      onQuickReference ??
+                      () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => ReferenceScreen(topic: topic),
+                          ),
+                        );
+                      },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+                    side: const BorderSide(color: AppColors.primary),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.lg,
+                      vertical: AppSpacing.md,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                  ),
+                  icon: const Icon(Icons.menu_book_outlined),
+                  label: const Text('Quick Reference'),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+            ],
+          ),
         ),
       ),
     );
@@ -245,9 +252,7 @@ class _SectionCard extends StatelessWidget {
                         color: AppColors.primary,
                       ),
                     ),
-                    Expanded(
-                      child: Text(items[i], style: AppTextStyles.body),
-                    ),
+                    Expanded(child: Text(items[i], style: AppTextStyles.body)),
                   ],
                 ),
               ),
@@ -284,6 +289,8 @@ class _DetailBadge extends StatelessWidget {
       child: Text(
         label,
         style: AppTextStyles.label.copyWith(color: textColor),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
       ),
     );
   }

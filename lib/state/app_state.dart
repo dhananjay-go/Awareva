@@ -24,13 +24,19 @@ class AppState extends ChangeNotifier {
 
   /// Loads persisted bookmarks and best scores on app startup.
   Future<void> loadFromStorage() async {
-    final data = await AppStorage.loadAll();
-    _bookmarkedTopicIds
-      ..clear()
-      ..addAll(data.bookmarks);
-    _bestScores
-      ..clear()
-      ..addAll(data.scores);
+    final data = await AppStorage.loadAllSafely();
+    final bookmarks = data.bookmarks;
+    if (bookmarks != null) {
+      _bookmarkedTopicIds
+        ..clear()
+        ..addAll(bookmarks);
+    }
+    final scores = data.scores;
+    if (scores != null) {
+      _bestScores
+        ..clear()
+        ..addAll(scores);
+    }
     notifyListeners();
   }
 

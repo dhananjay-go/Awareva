@@ -25,17 +25,41 @@ class QuizScreen extends StatefulWidget {
 }
 
 class _QuizScreenState extends State<QuizScreen> {
-  late final List<QuizQuestion> _questions = sampleQuizzes
-      .where((q) => q.topicId == widget.topic.id)
-      .toList();
+  late List<QuizQuestion> _questions;
 
   int _currentIndex = 0;
   int? _selectedOption;
   int _score = 0;
   bool _completed = false;
 
+  @override
+  void initState() {
+    super.initState();
+    _questions = _questionsFor(widget.topic);
+  }
+
+  @override
+  void didUpdateWidget(covariant QuizScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.topic.id != widget.topic.id ||
+        oldWidget.topicIndex != widget.topicIndex) {
+      _questions = _questionsFor(widget.topic);
+      _resetState();
+    }
+  }
+
+  List<QuizQuestion> _questionsFor(Topic topic) =>
+      sampleQuizzes.where((q) => q.topicId == topic.id).toList();
+
+  void _resetState() {
+    _currentIndex = 0;
+    _selectedOption = null;
+    _score = 0;
+    _completed = false;
+  }
+
   void _selectOption(int index) {
-    if (_selectedOption != null) return;
+    if (_completed || _selectedOption != null) return;
     final question = _questions[_currentIndex];
     setState(() {
       _selectedOption = index;
@@ -46,6 +70,7 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   void _nextStep() {
+    if (_completed || _selectedOption == null) return;
     if (_currentIndex + 1 < _questions.length) {
       setState(() {
         _currentIndex++;
@@ -60,12 +85,7 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   void _retryQuiz() {
-    setState(() {
-      _currentIndex = 0;
-      _selectedOption = null;
-      _score = 0;
-      _completed = false;
-    });
+    setState(_resetState);
   }
 
   @override
@@ -73,21 +93,25 @@ class _QuizScreenState extends State<QuizScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text('${widget.topic.title} Quiz'),
+        title: Text(
+          '${widget.topic.title} Quiz',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
       body: SafeArea(
         child: _questions.isEmpty
             ? _EmptyQuizView(onBack: () => Navigator.of(context).pop())
             : _completed
-                ? _QuizResultView(
-                    score: _score,
-                    total: _questions.length,
-                    bestScore:
-                        widget.appState.getBestScore(widget.topicIndex) ?? _score,
-                    onRetry: _retryQuiz,
-                    onBack: () => Navigator.of(context).pop(),
-                  )
-                : _buildQuestionView(),
+            ? _QuizResultView(
+                score: _score,
+                total: _questions.length,
+                bestScore:
+                    widget.appState.getBestScore(widget.topicIndex) ?? _score,
+                onRetry: _retryQuiz,
+                onBack: () => Navigator.of(context).pop(),
+              )
+            : _buildQuestionView(),
       ),
     );
   }

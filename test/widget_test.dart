@@ -20,7 +20,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Legal Topics'), findsOneWidget);
-    expect(find.text('Workplace Safety'), findsOneWidget);
+    expect(find.text('Not Started (6)'), findsOneWidget);
+    expect(find.text('Continue Learning (0)'), findsNothing);
+    expect(find.text('Completed (0)'), findsNothing);
+    expect(find.text('Consumer Protection'), findsOneWidget);
     expect(find.text('Not Started'), findsWidgets);
 
     await tester.tap(find.byIcon(Icons.star_border).first);
@@ -28,6 +31,8 @@ void main() {
 
     expect(find.byIcon(Icons.star), findsOneWidget);
 
+    await tester.drag(find.byType(ListView).last, const Offset(0, -800));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Workplace Safety'));
     await tester.pumpAndSettle();
 
@@ -124,7 +129,7 @@ void main() {
     // Reset to All
     await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
     await tester.pumpAndSettle();
-    expect(find.text('Workplace Safety'), findsOneWidget);
+    expect(find.text('Consumer Protection'), findsOneWidget);
 
     // Case-insensitive search
     await tester.enterText(find.byType(TextField), 'helmet');

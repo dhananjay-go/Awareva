@@ -5,10 +5,7 @@ import '../theme/app_theme.dart';
 
 /// Displays key points and law references for quick lookup.
 class ReferenceScreen extends StatelessWidget {
-  const ReferenceScreen({
-    super.key,
-    required this.topic,
-  });
+  const ReferenceScreen({super.key, required this.topic});
 
   final Topic topic;
 
@@ -17,7 +14,11 @@ class ReferenceScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: Text('${topic.title} — Reference'),
+        title: Text(
+          '${topic.title} — Reference',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(

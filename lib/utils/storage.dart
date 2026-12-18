@@ -9,19 +9,37 @@ class AppStorage {
   static const String bookmarksKey = 'awareva_bookmarks';
   static const String scoresKey = 'awareva_scores';
 
+  static Future<void> _writeQueue = Future<void>.value();
+
+  static Future<void> _enqueueWrite(Future<void> Function() task) {
+    final result = _writeQueue.then((_) => task());
+    _writeQueue = result.then<void>(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {},
+    );
+    return result;
+  }
+
   /// Saves the set of bookmarked topic IDs under [bookmarksKey].
-  static Future<void> saveBookmarks(Set<int> bookmarkIds) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final encoded = bookmarkIds.map((id) => id.toString()).toList();
-      await prefs.setStringList(bookmarksKey, encoded);
-    } catch (_) {
-      // Ignore storage write failures gracefully.
-    }
+  static Future<void> saveBookmarks(Set<int> bookmarkIds) {
+    final encoded = bookmarkIds.map((id) => id.toString()).toList();
+    return _enqueueWrite(() async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setStringList(bookmarksKey, encoded);
+      } catch (_) {
+        // Ignore storage write failures gracefully.
+      }
+    });
   }
 
   /// Loads bookmarked topic IDs from [bookmarksKey], ignoring corrupt entries.
   static Future<Set<int>> loadBookmarks() async {
+    await _writeQueue;
+    return await _tryLoadBookmarks() ?? <int>{};
+  }
+
+  static Future<Set<int>?> _tryLoadBookmarks() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final rawList = prefs.getStringList(bookmarksKey);
@@ -36,23 +54,30 @@ class AppStorage {
       }
       return result;
     } catch (_) {
-      return <int>{};
+      return null;
     }
   }
 
   /// Saves the map of topicId -> bestScore under [scoresKey].
-  static Future<void> saveScores(Map<int, int> scores) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final stringMap = scores.map((k, v) => MapEntry(k.toString(), v));
-      await prefs.setString(scoresKey, jsonEncode(stringMap));
-    } catch (_) {
-      // Ignore storage write failures gracefully.
-    }
+  static Future<void> saveScores(Map<int, int> scores) {
+    final stringMap = scores.map((k, v) => MapEntry(k.toString(), v));
+    return _enqueueWrite(() async {
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString(scoresKey, jsonEncode(stringMap));
+      } catch (_) {
+        // Ignore storage write failures gracefully.
+      }
+    });
   }
 
   /// Loads best scores from [scoresKey], returning an empty map if missing or corrupt.
   static Future<Map<int, int>> loadScores() async {
+    await _writeQueue;
+    return await _tryLoadScores() ?? <int, int>{};
+  }
+
+  static Future<Map<int, int>?> _tryLoadScores() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString(scoresKey);
@@ -71,7 +96,7 @@ class AppStorage {
       });
       return result;
     } catch (_) {
-      return <int, int>{};
+      return null;
     }
   }
 
@@ -81,6 +106,17 @@ class AppStorage {
     return (
       bookmarks: results[0] as Set<int>,
       scores: results[1] as Map<int, int>,
+    );
+  }
+
+  /// Loads both stores, returning `null` for any store whose read failed.
+  static Future<({Set<int>? bookmarks, Map<int, int>? scores})>
+  loadAllSafely() async {
+    await _writeQueue;
+    final results = await Future.wait([_tryLoadBookmarks(), _tryLoadScores()]);
+    return (
+      bookmarks: results[0] as Set<int>?,
+      scores: results[1] as Map<int, int>?,
     );
   }
 }

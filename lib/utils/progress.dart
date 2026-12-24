@@ -2,13 +2,13 @@ import '../models/quiz_questions.dart';
 import '../state/app_state.dart';
 
 /// Topic status when the topic has no quiz questions yet.
-const String topicStatusNoQuiz = 'No quiz';
+const String topicStatusNoQuiz = 'No Quiz';
 
 /// Topic status when the user has no score above zero for the topic.
-const String topicStatusNotStarted = 'Not started';
+const String topicStatusNotStarted = 'Not Started';
 
 /// Topic status when the user has started the quiz but not aced it yet.
-const String topicStatusInProgress = 'In progress';
+const String topicStatusInProgress = 'In Progress';
 
 /// Topic status when the user has answered every question correctly.
 const String topicStatusCompleted = 'Completed';

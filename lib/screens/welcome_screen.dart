@@ -9,7 +9,7 @@ class WelcomeScreen extends StatelessWidget {
   /// Called when the user taps "Explore Topics".
   ///
   /// The button stays enabled even when this is null so the visual design is
-  /// stable; the app currently has no destination screen to navigate to yet.
+  /// stable; when null, tapping it does nothing.
   final VoidCallback? onExplore;
 
   @override

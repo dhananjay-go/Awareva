@@ -1,4 +1,5 @@
 import 'package:awareva_app/main.dart';
+import 'package:awareva_app/screens/topic_list_screen.dart';
 import 'package:awareva_app/screens/welcome_screen.dart';
 import 'package:awareva_app/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,5 +59,19 @@ void main() {
     expect(find.text('AwareVA'), findsOneWidget);
     expect(find.text('Know your rights. Learn safety.'), findsOneWidget);
     expect(find.text('Explore Topics'), findsOneWidget);
+  });
+
+  testWidgets('Explore Topics button opens the topic list screen', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Explore Topics'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TopicListScreen), findsOneWidget);
+    expect(find.byType(WelcomeScreen), findsNothing);
+    expect(find.text('Workspace Safety'), findsOneWidget);
   });
 }

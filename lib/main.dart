@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'screens/topic_list_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
@@ -46,13 +47,24 @@ class _MyAppState extends State<MyApp> {
     super.dispose();
   }
 
+  void _openTopics(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TopicListScreen(appState: _appState),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'AwareVA',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      home: const WelcomeScreen(),
+      home: Builder(
+        builder: (context) =>
+            WelcomeScreen(onExplore: () => _openTopics(context)),
+      ),
     );
   }
 }

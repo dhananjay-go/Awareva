@@ -1,0 +1,194 @@
+import 'package:awareva_app/data/sample_quizzes.dart';
+import 'package:awareva_app/data/sample_topics.dart';
+import 'package:awareva_app/models/quiz_questions.dart';
+import 'package:awareva_app/models/topic.dart';
+import 'package:awareva_app/screens/topic_list_screen.dart';
+import 'package:awareva_app/state/app_state.dart';
+import 'package:awareva_app/theme/app_theme.dart';
+import 'package:awareva_app/utils/progress.dart';
+import 'package:awareva_app/utils/storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Extra questions so some topics have more than one question, which makes
+/// both "In Progress" (partial) and "Completed" (perfect) reachable.
+const List<QuizQuestion> _extraQuizzes = <QuizQuestion>[
+  QuizQuestion(
+    id: 'workspace-safety-extra-1',
+    topicID: 'workspace-safety',
+    question: 'Extra workspace question 1?',
+    options: <String>['A', 'B', 'C', 'D'],
+    correctIndex: 0,
+    explanation: 'Explanation.',
+  ),
+  QuizQuestion(
+    id: 'workspace-safety-extra-2',
+    topicID: 'workspace-safety',
+    question: 'Extra workspace question 2?',
+    options: <String>['A', 'B', 'C', 'D'],
+    correctIndex: 1,
+    explanation: 'Explanation.',
+  ),
+  QuizQuestion(
+    id: 'online-rights-extra-1',
+    topicID: 'online-rights',
+    question: 'Extra online rights question?',
+    options: <String>['A', 'B', 'C', 'D'],
+    correctIndex: 2,
+    explanation: 'Explanation.',
+  ),
+];
+
+final List<QuizQuestion> _allQuizzes = <QuizQuestion>[
+  ...sampleQuizQuestions,
+  ..._extraQuizzes,
+];
+
+Widget _buildScreen(
+  AppState state, {
+  ValueChanged<Topic>? onTopicTap,
+  List<Topic> topics = sampleTopics,
+}) {
+  return MaterialApp(
+    theme: AppTheme.light,
+    home: TopicListScreen(
+      appState: state,
+      topics: topics,
+      quizzes: _allQuizzes,
+      onTopicTap: onTopicTap,
+    ),
+  );
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
+
+  Future<void> useTallSurface(WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+  }
+
+  testWidgets('renders topic cards with title, category and summary', (
+    WidgetTester tester,
+  ) async {
+    await useTallSurface(tester);
+    final state = AppState();
+    await state.load();
+
+    await tester.pumpWidget(_buildScreen(state));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ListView), findsOneWidget);
+    for (final topic in sampleTopics) {
+      expect(find.text(topic.title), findsOneWidget);
+      expect(find.text(topic.category), findsOneWidget);
+      expect(find.text(topic.summary), findsOneWidget);
+    }
+    expect(find.byIcon(Icons.star_border_rounded), findsNWidgets(6));
+  });
+
+  testWidgets('shows the correct progress badge for each topic', (
+    WidgetTester tester,
+  ) async {
+    await useTallSurface(tester);
+    final state = AppState();
+    await state.load();
+    // workspace-safety has 3 questions -> perfect score is Completed.
+    await state.setBestScore('workspace-safety', 3);
+    // online-rights has 2 questions -> 1 correct is In Progress.
+    await state.setBestScore('online-rights', 1);
+
+    await tester.pumpWidget(_buildScreen(state));
+    await tester.pumpAndSettle();
+
+    expect(find.text(topicStatusCompleted), findsOneWidget);
+    expect(find.text(topicStatusInProgress), findsOneWidget);
+    expect(find.text(topicStatusNotStarted), findsNWidgets(3));
+    expect(find.text(topicStatusNoQuiz), findsOneWidget);
+    expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.timelapse_rounded), findsOneWidget);
+  });
+
+  testWidgets('toggles the bookmark star and persists the change', (
+    WidgetTester tester,
+  ) async {
+    await useTallSurface(tester);
+    final state = AppState();
+    await state.load();
+
+    await tester.pumpWidget(_buildScreen(state));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.star_rounded), findsNothing);
+    expect(find.byTooltip('Bookmark topic'), findsNWidgets(6));
+
+    await tester.tap(find.byTooltip('Bookmark topic').first);
+    await tester.pumpAndSettle();
+
+    expect(state.isBookmarked('workspace-safety'), isTrue);
+    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    expect(await const AppStorage().loadBookmarks(), <String>{
+      'workspace-safety',
+    });
+
+    await tester.tap(find.byTooltip('Remove bookmark'));
+    await tester.pumpAndSettle();
+
+    expect(state.isBookmarked('workspace-safety'), isFalse);
+    expect(find.byIcon(Icons.star_rounded), findsNothing);
+    expect(await const AppStorage().loadBookmarks(), isEmpty);
+  });
+
+  testWidgets('shows a filled star for a previously bookmarked topic', (
+    WidgetTester tester,
+  ) async {
+    await useTallSurface(tester);
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      AppStorage.bookmarksKey: <String>['traffic-rules'],
+    });
+    final state = AppState();
+    await state.load();
+
+    await tester.pumpWidget(_buildScreen(state));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    expect(find.byTooltip('Remove bookmark'), findsOneWidget);
+  });
+
+  testWidgets('calls onTopicTap with the tapped topic', (
+    WidgetTester tester,
+  ) async {
+    Topic? tapped;
+    final state = AppState();
+    await state.load();
+
+    await tester.pumpWidget(
+      _buildScreen(state, onTopicTap: (topic) => tapped = topic),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Workspace Safety'));
+    await tester.pump();
+
+    expect(tapped?.id, 'workspace-safety');
+  });
+
+  testWidgets('shows an empty message when there are no topics', (
+    WidgetTester tester,
+  ) async {
+    final state = AppState();
+    await state.load();
+
+    await tester.pumpWidget(_buildScreen(state, topics: const <Topic>[]));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No topics available yet.'), findsOneWidget);
+    expect(find.byType(ListView), findsNothing);
+  });
+}

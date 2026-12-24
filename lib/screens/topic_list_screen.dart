@@ -96,6 +96,63 @@ class _TopicListScreenState extends State<TopicListScreen> {
     });
   }
 
+  int _compareByTitle(Topic a, Topic b) {
+    final byTitle = a.title.toLowerCase().compareTo(b.title.toLowerCase());
+    return byTitle != 0 ? byTitle : a.id.compareTo(b.id);
+  }
+
+  List<_TopicGroup> _groupTopics(List<Topic> topics) {
+    final continueLearning = <Topic>[];
+    final notStarted = <Topic>[];
+    final completed = <Topic>[];
+
+    for (final topic in topics) {
+      final status = getTopicStatus(topic.id, widget.appState, widget.quizzes);
+      if (status == topicStatusInProgress) {
+        continueLearning.add(topic);
+      } else if (status == topicStatusCompleted) {
+        completed.add(topic);
+      } else {
+        // Topics with no quiz yet are still waiting to be started.
+        notStarted.add(topic);
+      }
+    }
+
+    continueLearning.sort(_compareByTitle);
+    notStarted.sort(_compareByTitle);
+    completed.sort(_compareByTitle);
+
+    return <_TopicGroup>[
+      if (continueLearning.isNotEmpty)
+        _TopicGroup(title: 'Continue Learning', topics: continueLearning),
+      if (notStarted.isNotEmpty)
+        _TopicGroup(title: 'Not Started', topics: notStarted),
+      if (completed.isNotEmpty)
+        _TopicGroup(title: 'Completed', topics: completed),
+    ];
+  }
+
+  Widget _buildTopicCard(Topic topic) {
+    final totalQuestions = getTopicQuestionCount(topic.id, widget.quizzes);
+    final bestScore = getTopicBestScore(topic.id, widget.appState);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+      child: _TopicCard(
+        topic: topic,
+        status: getTopicStatus(topic.id, widget.appState, widget.quizzes),
+        bestScore: bestScore,
+        totalQuestions: totalQuestions,
+        isBookmarked: widget.appState.isBookmarked(topic.id),
+        onToggleBookmark: () {
+          unawaited(widget.appState.toggleBookmark(topic.id));
+        },
+        onTap: widget.onTopicTap == null
+            ? null
+            : () => widget.onTopicTap!(topic),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -190,51 +247,26 @@ class _TopicListScreenState extends State<TopicListScreen> {
                           );
                         }
 
-                        return ListView.builder(
+                        final groups = _groupTopics(topics);
+                        return ListView(
                           padding: const EdgeInsets.fromLTRB(
                             AppSpacing.xl,
                             0,
                             AppSpacing.xl,
                             AppSpacing.xxl,
                           ),
-                          itemCount: topics.length,
-                          itemBuilder: (context, index) {
-                            final topic = topics[index];
-                            final totalQuestions = getTopicQuestionCount(
-                              topic.id,
-                              widget.quizzes,
-                            );
-                            final bestScore = getTopicBestScore(
-                              topic.id,
-                              widget.appState,
-                            );
-                            return Padding(
-                              padding: const EdgeInsets.only(
-                                bottom: AppSpacing.lg,
+                          children: [
+                            for (var i = 0; i < groups.length; i++) ...[
+                              if (i > 0) const SizedBox(height: AppSpacing.xl),
+                              _SectionHeader(
+                                title: groups[i].title,
+                                count: groups[i].topics.length,
                               ),
-                              child: _TopicCard(
-                                topic: topic,
-                                status: getTopicStatus(
-                                  topic.id,
-                                  widget.appState,
-                                  widget.quizzes,
-                                ),
-                                bestScore: bestScore,
-                                totalQuestions: totalQuestions,
-                                isBookmarked: widget.appState.isBookmarked(
-                                  topic.id,
-                                ),
-                                onToggleBookmark: () {
-                                  unawaited(
-                                    widget.appState.toggleBookmark(topic.id),
-                                  );
-                                },
-                                onTap: widget.onTopicTap == null
-                                    ? null
-                                    : () => widget.onTopicTap!(topic),
-                              ),
-                            );
-                          },
+                              const SizedBox(height: AppSpacing.md),
+                              for (final topic in groups[i].topics)
+                                _buildTopicCard(topic),
+                            ],
+                          ],
                         );
                       },
                     ),
@@ -242,6 +274,68 @@ class _TopicListScreenState extends State<TopicListScreen> {
                 ],
               ),
       ),
+    );
+  }
+}
+
+class _TopicGroup {
+  const _TopicGroup({required this.title, required this.topics});
+
+  final String title;
+  final List<Topic> topics;
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, required this.count});
+
+  final String title;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        Container(
+          width: 4,
+          height: 18,
+          decoration: const BoxDecoration(
+            color: AppColors.accent,
+            borderRadius: AppRadius.pillAll,
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Text(
+            title,
+            style: textTheme.titleLarge?.copyWith(
+              color: AppColors.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Container(
+          constraints: const BoxConstraints(minWidth: 28),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.sm,
+            vertical: AppSpacing.xs,
+          ),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.surfaceMuted,
+            borderRadius: AppRadius.pillAll,
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Text(
+            '$count',
+            style: textTheme.labelSmall?.copyWith(
+              color: AppColors.primary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

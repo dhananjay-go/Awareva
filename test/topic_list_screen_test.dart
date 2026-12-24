@@ -7,6 +7,7 @@ import 'package:awareva_app/state/app_state.dart';
 import 'package:awareva_app/theme/app_theme.dart';
 import 'package:awareva_app/utils/progress.dart';
 import 'package:awareva_app/utils/storage.dart';
+import 'package:awareva_app/widgets/progress_indicators.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -108,10 +109,15 @@ void main() {
     await tester.pumpWidget(_buildScreen(state));
     await tester.pumpAndSettle();
 
-    expect(find.text(topicStatusCompleted), findsOneWidget);
-    expect(find.text(topicStatusInProgress), findsOneWidget);
-    expect(find.text(topicStatusNotStarted), findsNWidgets(3));
-    expect(find.text(topicStatusNoQuiz), findsOneWidget);
+    Finder statusBadge(String text) => find.descendant(
+      of: find.byType(TopicStatusBadge),
+      matching: find.text(text),
+    );
+
+    expect(statusBadge(topicStatusCompleted), findsOneWidget);
+    expect(statusBadge(topicStatusInProgress), findsOneWidget);
+    expect(statusBadge(topicStatusNotStarted), findsNWidgets(3));
+    expect(statusBadge(topicStatusNoQuiz), findsOneWidget);
     expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
     expect(find.byIcon(Icons.timelapse_rounded), findsOneWidget);
 
@@ -153,16 +159,16 @@ void main() {
     await tester.tap(find.byTooltip('Bookmark topic').first);
     await tester.pumpAndSettle();
 
-    expect(state.isBookmarked('workspace-safety'), isTrue);
+    expect(state.isBookmarked('consumer-protection'), isTrue);
     expect(find.byIcon(Icons.star_rounded), findsOneWidget);
     expect(await const AppStorage().loadBookmarks(), <String>{
-      'workspace-safety',
+      'consumer-protection',
     });
 
     await tester.tap(find.byTooltip('Remove bookmark'));
     await tester.pumpAndSettle();
 
-    expect(state.isBookmarked('workspace-safety'), isFalse);
+    expect(state.isBookmarked('consumer-protection'), isFalse);
     expect(find.byIcon(Icons.star_rounded), findsNothing);
     expect(await const AppStorage().loadBookmarks(), isEmpty);
   });
@@ -187,6 +193,7 @@ void main() {
   testWidgets('calls onTopicTap with the tapped topic', (
     WidgetTester tester,
   ) async {
+    await useTallSurface(tester);
     Topic? tapped;
     final state = AppState();
     await state.load();
@@ -343,5 +350,77 @@ void main() {
     await tester.pump();
     expect(find.text('No topics match your search'), findsNothing);
     expect(find.text('Workspace Safety'), findsOneWidget);
+  });
+
+  testWidgets('groups topics into Continue Learning, Not Started and '
+      'Completed sections with counts and alphabetical order', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 2600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final state = AppState();
+    await state.load();
+    // 1/3 and 1/2 -> In Progress (Continue Learning).
+    await state.setBestScore('workspace-safety', 1);
+    await state.setBestScore('online-rights', 1);
+    // 1/1 each -> Completed.
+    await state.setBestScore('consumer-protection', 1);
+    await state.setBestScore('traffic-rules', 1);
+
+    await tester.pumpWidget(_buildScreen(state));
+    await tester.pumpAndSettle();
+
+    // Three non-empty sections, each with a count of 2.
+    expect(find.text('Continue Learning'), findsOneWidget);
+    expect(find.text('2'), findsNWidgets(3));
+
+    // Continue Learning: two In Progress badges.
+    expect(find.text(topicStatusInProgress), findsNWidgets(2));
+    // Not Started: section header + Right to Information badge. Harassment &
+    // Reporting has no quiz and is placed in this section too.
+    expect(find.text(topicStatusNotStarted), findsNWidgets(2));
+    expect(find.text(topicStatusNoQuiz), findsOneWidget);
+    // Completed: section header + two badges.
+    expect(find.text(topicStatusCompleted), findsNWidgets(3));
+
+    double topOf(String text) => tester.getTopLeft(find.text(text).first).dy;
+
+    // Section order: Continue Learning -> Not Started -> Completed.
+    expect(topOf('Continue Learning'), lessThan(topOf('Online Rights')));
+    expect(topOf('Workspace Safety'), lessThan(topOf('Not Started')));
+    expect(topOf('Right to Information'), lessThan(topOf('Completed')));
+
+    // Alphabetical order inside each section.
+    expect(topOf('Online Rights'), lessThan(topOf('Workspace Safety')));
+    expect(
+      topOf('Harassment & Reporting'),
+      lessThan(topOf('Right to Information')),
+    );
+    expect(topOf('Consumer Protection'), lessThan(topOf('Traffic Rules')));
+  });
+
+  testWidgets('hides empty sections and counts all topics in the remaining '
+      'section', (WidgetTester tester) async {
+    await useTallSurface(tester);
+    final state = AppState();
+    await state.load();
+
+    await tester.pumpWidget(_buildScreen(state));
+    await tester.pumpAndSettle();
+
+    // With no quiz attempts, only the Not Started section is shown.
+    expect(find.text('Continue Learning'), findsNothing);
+    expect(find.text('Completed'), findsNothing);
+    expect(find.text(topicStatusNotStarted), findsNWidgets(6));
+    expect(find.text(topicStatusNoQuiz), findsOneWidget);
+    expect(find.text('6'), findsOneWidget);
+
+    // Sections with no matching topics after a search stay hidden.
+    await tester.enterText(find.byType(TextField), 'traffic');
+    await tester.pump();
+    expect(find.text('Not Started'), findsNWidgets(2));
+    expect(find.text('Continue Learning'), findsNothing);
+    expect(find.text('Completed'), findsNothing);
+    expect(find.text('1'), findsOneWidget);
   });
 }

@@ -9,7 +9,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+Future<void> _useTallSurface(WidgetTester tester) async {
+  await tester.binding.setSurfaceSize(const Size(800, 2600));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+}
+
 Future<void> _openFirstTopic(WidgetTester tester) async {
+  await _useTallSurface(tester);
   await tester.pumpWidget(const MyApp());
   await tester.pumpAndSettle();
   await tester.tap(find.text('Explore Topics'));
@@ -76,6 +82,7 @@ void main() {
   testWidgets('Explore Topics button opens the topic list screen', (
     WidgetTester tester,
   ) async {
+    await _useTallSurface(tester);
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
 
@@ -84,12 +91,14 @@ void main() {
 
     expect(find.byType(TopicListScreen), findsOneWidget);
     expect(find.byType(WelcomeScreen), findsNothing);
+    expect(find.text('Not Started'), findsWidgets);
     expect(find.text('Workspace Safety'), findsOneWidget);
   });
 
   testWidgets('tapping a topic card opens the topic detail screen', (
     WidgetTester tester,
   ) async {
+    await _useTallSurface(tester);
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
 
@@ -164,14 +173,24 @@ void main() {
   testWidgets('bookmark star stays in sync between the topic list and detail', (
     WidgetTester tester,
   ) async {
+    await _useTallSurface(tester);
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Explore Topics'));
     await tester.pumpAndSettle();
 
-    // Bookmark the first topic from the list card.
+    // Bookmark the Workspace Safety card from the list.
+    final workspaceCard = find.ancestor(
+      of: find.text('Workspace Safety'),
+      matching: find.byType(Card),
+    );
+    final bookmarkButton = find.descendant(
+      of: workspaceCard,
+      matching: find.byTooltip('Bookmark topic'),
+    );
     expect(find.byIcon(Icons.star_rounded), findsNothing);
-    await tester.tap(find.byTooltip('Bookmark topic').first);
+    expect(bookmarkButton, findsOneWidget);
+    await tester.tap(bookmarkButton);
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.star_rounded), findsOneWidget);
 

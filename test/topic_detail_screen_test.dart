@@ -1,12 +1,15 @@
 import 'package:awareva_app/data/sample_quizzes.dart';
 import 'package:awareva_app/data/sample_topics.dart';
+import 'package:awareva_app/models/quiz_questions.dart';
 import 'package:awareva_app/models/topic.dart';
 import 'package:awareva_app/screens/quiz_screen.dart';
 import 'package:awareva_app/screens/reference_screen.dart';
 import 'package:awareva_app/screens/topic_detail_screen.dart';
 import 'package:awareva_app/state/app_state.dart';
 import 'package:awareva_app/theme/app_theme.dart';
+import 'package:awareva_app/utils/progress.dart';
 import 'package:awareva_app/utils/storage.dart';
+import 'package:awareva_app/widgets/progress_indicators.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,6 +19,7 @@ Topic get _topic => sampleTopics.first;
 Widget _buildScreen(
   Topic topic,
   AppState state, {
+  List<QuizQuestion> quizzes = sampleQuizQuestions,
   VoidCallback? onTestKnowledge,
   VoidCallback? onQuickReference,
 }) {
@@ -24,6 +28,7 @@ Widget _buildScreen(
     home: TopicDetailScreen(
       topic: topic,
       appState: state,
+      quizzes: quizzes,
       onTestKnowledge: onTestKnowledge,
       onQuickReference: onQuickReference,
     ),
@@ -78,6 +83,89 @@ void main() {
 
     expect(find.text('Test your knowledge'), findsOneWidget);
     expect(find.text('Quick Reference'), findsOneWidget);
+
+    // A topic with no recorded score starts as Not Started and has no score
+    // chip yet.
+    expect(find.text(topicStatusNotStarted), findsOneWidget);
+    expect(find.textContaining('Best score:'), findsNothing);
+  });
+
+  testWidgets('shows progress badge, colours and best score chip', (
+    WidgetTester tester,
+  ) async {
+    await useTallSurface(tester);
+    final state = AppState();
+    await state.load();
+    final topic = _topic;
+    const quizzes = <QuizQuestion>[
+      QuizQuestion(
+        id: 'progress-q1',
+        topicID: 'workspace-safety',
+        question: 'Progress question 1?',
+        options: <String>['A', 'B', 'C', 'D'],
+        correctIndex: 0,
+        explanation: 'Explanation 1.',
+      ),
+      QuizQuestion(
+        id: 'progress-q2',
+        topicID: 'workspace-safety',
+        question: 'Progress question 2?',
+        options: <String>['A', 'B', 'C', 'D'],
+        correctIndex: 1,
+        explanation: 'Explanation 2.',
+      ),
+    ];
+
+    await state.setBestScore(topic.id, 1);
+    await tester.pumpWidget(_buildScreen(topic, state, quizzes: quizzes));
+    await tester.pumpAndSettle();
+
+    // Partial best score -> In Progress (orange) with a score chip.
+    expect(find.text(topicStatusInProgress), findsOneWidget);
+    expect(find.text(topicStatusNotStarted), findsNothing);
+    expect(find.text('Best score: 1/2'), findsOneWidget);
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.timelapse_rounded)).color,
+      AppColors.statusOrange,
+    );
+
+    // A perfect best score updates the badge and chip reactively.
+    await state.setBestScore(topic.id, 2);
+    await tester.pump();
+
+    expect(find.text(topicStatusCompleted), findsOneWidget);
+    expect(find.text(topicStatusInProgress), findsNothing);
+    expect(find.text('Best score: 2/2'), findsOneWidget);
+    expect(
+      tester
+          .widget<Icon>(
+            find.descendant(
+              of: find.byType(TopicStatusBadge),
+              matching: find.byIcon(Icons.check_circle_rounded),
+            ),
+          )
+          .color,
+      AppColors.statusGreen,
+    );
+  });
+
+  testWidgets('shows a grey Not Started badge for an unattempted quiz', (
+    WidgetTester tester,
+  ) async {
+    await useTallSurface(tester);
+    final state = AppState();
+    await state.load();
+
+    await tester.pumpWidget(_buildScreen(_topic, state));
+    await tester.pumpAndSettle();
+
+    expect(find.text(topicStatusNotStarted), findsOneWidget);
+    expect(
+      tester
+          .widget<Icon>(find.byIcon(Icons.radio_button_unchecked_rounded))
+          .color,
+      AppColors.textSecondary,
+    );
   });
 
   testWidgets('app bar bookmark toggle updates and persists state', (
@@ -196,6 +284,8 @@ void main() {
 
     expect(find.text('Test your knowledge'), findsNothing);
     expect(find.text('Quiz comming soon'), findsOneWidget);
+    expect(find.text(topicStatusNoQuiz), findsOneWidget);
+    expect(find.textContaining('Best score:'), findsNothing);
     final button = tester.widget<FilledButton>(
       find.widgetWithText(FilledButton, 'Quiz comming soon'),
     );

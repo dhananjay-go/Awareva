@@ -33,6 +33,18 @@ String formatScore(int score, int total) {
   return '$safeScore/$safeTotal';
 }
 
+/// Returns the number of questions in [quizzes] that belong to [topicId].
+int getTopicQuestionCount(String topicId, List<QuizQuestion> quizzes) {
+  return quizzes.where((quiz) => quiz.topicID == topicId).length;
+}
+
+/// Returns the best score recorded for [topicId], or `null` when the topic's
+/// quiz has not been completed yet.
+int? getTopicBestScore(String topicId, AppState state) {
+  if (!state.bestScores.containsKey(topicId)) return null;
+  return state.getBestScore(topicId);
+}
+
 /// Returns a progress status for [topicId] built from [state] and [quizzes].
 ///
 /// Only questions in [quizzes] whose `topicID` matches [topicId] are counted.
@@ -44,7 +56,7 @@ String getTopicStatus(
   AppState state,
   List<QuizQuestion> quizzes,
 ) {
-  final total = quizzes.where((quiz) => quiz.topicID == topicId).length;
+  final total = getTopicQuestionCount(topicId, quizzes);
   if (total == 0) return topicStatusNoQuiz;
 
   final best = state.getBestScore(topicId);

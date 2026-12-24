@@ -91,6 +91,7 @@ void main() {
       expect(find.text(topic.summary), findsOneWidget);
     }
     expect(find.byIcon(Icons.star_border_rounded), findsNWidgets(6));
+    expect(find.textContaining('Best score:'), findsNothing);
   });
 
   testWidgets('shows the correct progress badge for each topic', (
@@ -113,6 +114,27 @@ void main() {
     expect(find.text(topicStatusNoQuiz), findsOneWidget);
     expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
     expect(find.byIcon(Icons.timelapse_rounded), findsOneWidget);
+
+    // Best score chips appear only for topics with a recorded score.
+    expect(find.text('Best score: 3/3'), findsOneWidget);
+    expect(find.text('Best score: 1/2'), findsOneWidget);
+    expect(find.textContaining('Best score:'), findsNWidgets(2));
+
+    // Completed is green, In Progress is orange and Not Started is grey.
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.check_circle_rounded)).color,
+      AppColors.statusGreen,
+    );
+    expect(
+      tester.widget<Icon>(find.byIcon(Icons.timelapse_rounded)).color,
+      AppColors.statusOrange,
+    );
+    expect(
+      tester
+          .widget<Icon>(find.byIcon(Icons.radio_button_unchecked_rounded).first)
+          .color,
+      AppColors.textSecondary,
+    );
   });
 
   testWidgets('toggles the bookmark star and persists the change', (

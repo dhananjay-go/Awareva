@@ -79,6 +79,39 @@ void main() {
     });
   });
 
+  group('getTopicQuestionCount', () {
+    test('counts only questions belonging to the topic', () {
+      expect(getTopicQuestionCount('demo', _quizzes), 3);
+      expect(getTopicQuestionCount('other', _quizzes), 1);
+      expect(getTopicQuestionCount('missing', _quizzes), 0);
+      expect(getTopicQuestionCount('demo', const <QuizQuestion>[]), 0);
+    });
+  });
+
+  group('getTopicBestScore', () {
+    test('returns null until a score has been recorded', () async {
+      final state = AppState();
+      await state.load();
+
+      expect(getTopicBestScore('demo', state), isNull);
+
+      await state.setBestScore('demo', 2);
+      expect(getTopicBestScore('demo', state), 2);
+
+      // Lower scores do not replace the recorded best score.
+      await state.setBestScore('demo', 1);
+      expect(getTopicBestScore('demo', state), 2);
+    });
+
+    test('returns zero when a zero score was recorded', () async {
+      final state = AppState();
+      await state.load();
+      await state.setBestScore('demo', 0);
+
+      expect(getTopicBestScore('demo', state), 0);
+    });
+  });
+
   group('getTopicStatus', () {
     test('returns No quiz when the topic has no questions', () {
       final state = AppState();

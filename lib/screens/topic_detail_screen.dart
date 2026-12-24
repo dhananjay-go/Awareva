@@ -7,6 +7,8 @@ import '../models/quiz_questions.dart';
 import '../models/topic.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../utils/progress.dart';
+import '../widgets/progress_indicators.dart';
 import 'quiz_screen.dart';
 import 'reference_screen.dart';
 
@@ -75,12 +77,15 @@ class TopicDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final topicQuizzes = _topicQuizzes;
     final hasQuiz = topicQuizzes.isNotEmpty;
+    final totalQuestions = getTopicQuestionCount(topic.id, quizzes);
 
     return AnimatedBuilder(
       animation: appState,
       builder: (context, _) {
         final textTheme = Theme.of(context).textTheme;
         final isBookmarked = appState.isBookmarked(topic.id);
+        final status = getTopicStatus(topic.id, appState, quizzes);
+        final bestScore = getTopicBestScore(topic.id, appState);
 
         return Scaffold(
           appBar: AppBar(
@@ -119,7 +124,20 @@ class TopicDetailScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _CategoryPill(category: topic.category),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.sm,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          _CategoryPill(category: topic.category),
+                          TopicStatusBadge(status: status),
+                          if (bestScore != null)
+                            BestScoreChip(
+                              score: bestScore,
+                              total: totalQuestions,
+                            ),
+                        ],
+                      ),
                       const SizedBox(height: AppSpacing.md),
                       Text(
                         topic.title,

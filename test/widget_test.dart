@@ -1,30 +1,62 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
+import 'package:awareva_app/main.dart';
+import 'package:awareva_app/screens/welcome_screen.dart';
+import 'package:awareva_app/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'package:awareva_app/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  TestWidgetsFlutterBinding.ensureInitialized();
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  setUp(() {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+  testWidgets('WelcomeScreen shows brand, tagline, emblem and button', (
+    WidgetTester tester,
+  ) async {
+    var exploreTaps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: WelcomeScreen(onExplore: () => exploreTaps++),
+      ),
+    );
+
+    expect(find.text('AwareVA'), findsOneWidget);
+    expect(find.text('Know your rights. Learn safety.'), findsOneWidget);
+    expect(find.byIcon(Icons.shield_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.balance_rounded), findsOneWidget);
+    expect(find.text('Explore Topics'), findsOneWidget);
+
+    await tester.tap(find.text('Explore Topics'));
     await tester.pump();
+    expect(exploreTaps, 1);
+  });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  testWidgets('WelcomeScreen uses the app theme colours', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(theme: AppTheme.light, home: const WelcomeScreen()),
+    );
+
+    final context = tester.element(find.byType(WelcomeScreen));
+    final theme = Theme.of(context);
+    expect(theme.colorScheme.primary, AppColors.primary);
+    expect(theme.scaffoldBackgroundColor, AppColors.background);
+
+    final title = tester.widget<Text>(find.text('AwareVA'));
+    expect(title.style?.color, AppColors.primary);
+  });
+
+  testWidgets('MyApp renders the welcome screen', (WidgetTester tester) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    expect(find.text('AwareVA'), findsOneWidget);
+    expect(find.text('Know your rights. Learn safety.'), findsOneWidget);
+    expect(find.text('Explore Topics'), findsOneWidget);
   });
 }

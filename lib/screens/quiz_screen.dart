@@ -34,6 +34,22 @@ class QuizScreen extends StatefulWidget {
 }
 
 class _QuizScreenState extends State<QuizScreen> {
+  static String _resultMessage(int percentage) {
+    if (percentage >= 100) {
+      return 'Perfect score! You have mastered this topic.';
+    }
+    if (percentage >= 80) {
+      return 'Great job! You have a strong understanding of this topic.';
+    }
+    if (percentage >= 60) {
+      return 'Nice work! Review the explanations and try again to improve.';
+    }
+    if (percentage >= 40) {
+      return 'Good effort! A quick review of this topic will help you improve.';
+    }
+    return 'Keep going! Review this topic and try the quiz again.';
+  }
+
   late final List<QuizQuestion> _questions;
   int _currentIndex = 0;
   int _score = 0;
@@ -292,6 +308,7 @@ class _QuizScreenState extends State<QuizScreen> {
     final percentage = getQuizPercentage(_score, total);
     final best = widget.appState.getBestScore(widget.topic.id);
     final status = getTopicStatus(widget.topic.id, widget.appState, _questions);
+    final message = _resultMessage(percentage);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
@@ -371,6 +388,16 @@ class _QuizScreenState extends State<QuizScreen> {
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: textTheme.titleMedium?.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w600,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
               Text(
                 'Best score: ${formatScore(best, total)}',
                 style: textTheme.bodyMedium?.copyWith(

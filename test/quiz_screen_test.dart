@@ -17,6 +17,57 @@ const Topic _topic = Topic(
   explanation: 'A longer explanation.',
 );
 
+const List<QuizQuestion> _sixQuizzes = <QuizQuestion>[
+  QuizQuestion(
+    id: 'six-1',
+    topicID: 'demo-topic',
+    question: 'Six question 1?',
+    options: <String>['Correct 1', 'Wrong 1b', 'Wrong 1c', 'Wrong 1d'],
+    correctIndex: 0,
+    explanation: 'Explanation 1.',
+  ),
+  QuizQuestion(
+    id: 'six-2',
+    topicID: 'demo-topic',
+    question: 'Six question 2?',
+    options: <String>['Correct 2', 'Wrong 2b', 'Wrong 2c', 'Wrong 2d'],
+    correctIndex: 0,
+    explanation: 'Explanation 2.',
+  ),
+  QuizQuestion(
+    id: 'six-3',
+    topicID: 'demo-topic',
+    question: 'Six question 3?',
+    options: <String>['Correct 3', 'Wrong 3b', 'Wrong 3c', 'Wrong 3d'],
+    correctIndex: 0,
+    explanation: 'Explanation 3.',
+  ),
+  QuizQuestion(
+    id: 'six-4',
+    topicID: 'demo-topic',
+    question: 'Six question 4?',
+    options: <String>['Correct 4', 'Wrong 4b', 'Wrong 4c', 'Wrong 4d'],
+    correctIndex: 0,
+    explanation: 'Explanation 4.',
+  ),
+  QuizQuestion(
+    id: 'six-5',
+    topicID: 'demo-topic',
+    question: 'Six question 5?',
+    options: <String>['Correct 5', 'Wrong 5b', 'Wrong 5c', 'Wrong 5d'],
+    correctIndex: 0,
+    explanation: 'Explanation 5.',
+  ),
+  QuizQuestion(
+    id: 'six-6',
+    topicID: 'demo-topic',
+    question: 'Six question 6?',
+    options: <String>['Correct 6', 'Wrong 6b', 'Wrong 6c', 'Wrong 6d'],
+    correctIndex: 0,
+    explanation: 'Explanation 6.',
+  ),
+];
+
 const List<QuizQuestion> _quizzes = <QuizQuestion>[
   QuizQuestion(
     id: 'demo-1',
@@ -143,6 +194,12 @@ void main() {
     expect(find.text('Quiz Complete'), findsOneWidget);
     expect(find.text('1/2'), findsOneWidget);
     expect(find.text('50%'), findsOneWidget);
+    expect(
+      find.text(
+        'Good effort! A quick review of this topic will help you improve.',
+      ),
+      findsOneWidget,
+    );
     expect(find.text('Best score: 1/2'), findsOneWidget);
     expect(find.text(topicStatusInProgress), findsOneWidget);
 
@@ -178,6 +235,10 @@ void main() {
 
     expect(find.text('2/2'), findsOneWidget);
     expect(find.text('100%'), findsOneWidget);
+    expect(
+      find.text('Perfect score! You have mastered this topic.'),
+      findsOneWidget,
+    );
     expect(find.text('Best score: 2/2'), findsOneWidget);
     expect(find.text(topicStatusCompleted), findsOneWidget);
     expect(state.getBestScore('demo-topic'), 2);
@@ -207,6 +268,10 @@ void main() {
 
     expect(find.text('0/2'), findsOneWidget);
     expect(find.text('0%'), findsOneWidget);
+    expect(
+      find.text('Keep going! Review this topic and try the quiz again.'),
+      findsOneWidget,
+    );
     expect(find.text('Best score: 2/2'), findsOneWidget);
     expect(find.text(topicStatusCompleted), findsOneWidget);
     expect(state.getBestScore('demo-topic'), 2);
@@ -290,6 +355,50 @@ void main() {
     expect(find.text('Question 1 of 1'), findsOneWidget);
     expect(find.text('Valid question?'), findsOneWidget);
     expect(find.text('Unsupported question?'), findsNothing);
+  });
+
+  testWidgets('tracks score across questions and shows final results', (
+    WidgetTester tester,
+  ) async {
+    await useTallSurface(tester);
+    final state = AppState();
+    await state.load();
+
+    await _pumpQuizFromHost(tester, state, quizzes: _sixQuizzes);
+
+    // Answer the first four correctly and the last two incorrectly.
+    for (var i = 0; i < _sixQuizzes.length; i++) {
+      expect(find.text('Question ${i + 1} of 6'), findsOneWidget);
+      expect(find.text(_sixQuizzes[i].question), findsOneWidget);
+
+      final optionIndex = i < 4 ? 0 : 1;
+      await tester.tap(find.text(_sixQuizzes[i].options[optionIndex]));
+      await tester.pump();
+
+      if (i < _sixQuizzes.length - 1) {
+        await tester.tap(find.text('Next Question'));
+        await tester.pumpAndSettle();
+      } else {
+        await tester.tap(find.text('See Results'));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    expect(find.text('Quiz Results'), findsOneWidget);
+    expect(find.text('4/6'), findsOneWidget);
+    expect(find.text('67%'), findsOneWidget);
+    expect(
+      find.text('Nice work! Review the explanations and try again to improve.'),
+      findsOneWidget,
+    );
+    expect(find.text('Best score: 4/6'), findsOneWidget);
+    expect(find.text(topicStatusInProgress), findsOneWidget);
+    expect(find.text('Retry Quiz'), findsOneWidget);
+    expect(find.text('Back to Topic'), findsOneWidget);
+    expect(state.getBestScore('demo-topic'), 4);
+    expect(await const AppStorage().loadBestScores(), <String, int>{
+      'demo-topic': 4,
+    });
   });
 
   testWidgets('app bar back button returns to the previous screen', (

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:awareva_app/main.dart';
 import 'package:awareva_app/screens/quiz_screen.dart';
 import 'package:awareva_app/screens/reference_screen.dart';
@@ -215,4 +217,146 @@ void main() {
     expect(find.byTooltip('Remove bookmark'), findsNothing);
     expect(find.byTooltip('Bookmark topic'), findsWidgets);
   });
+
+  testWidgets('loads saved bookmarks and scores before showing the UI', (
+    WidgetTester tester,
+  ) async {
+    await _useTallSurface(tester);
+    SharedPreferences.setMockInitialValues(<String, Object>{
+      'awareva_bookmarks': <String>['traffic-rules'],
+      'awareva_scores': jsonEncode(<String, int>{'workspace-safety': 1}),
+    });
+
+    await tester.pumpWidget(const MyApp());
+
+    // Saved state is loaded before the welcome screen is shown.
+    expect(find.byKey(const ValueKey('app-loading')), findsOneWidget);
+    expect(find.byType(WelcomeScreen), findsNothing);
+
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('app-loading')), findsNothing);
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+
+    await tester.tap(find.text('Explore Topics'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TopicListScreen), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('summary-bookmarked')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('summary-completed')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('1 of 6 topics completed'), findsOneWidget);
+    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    expect(find.text('Completed'), findsWidgets);
+  });
+
+  testWidgets(
+    'full flow persists bookmarks and quiz scores across app restarts',
+    (WidgetTester tester) async {
+      await _useTallSurface(tester);
+      await tester.pumpWidget(const MyApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Explore Topics'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Workspace Safety'));
+      await tester.pumpAndSettle();
+
+      // Bookmark from the detail app bar.
+      await tester.tap(find.byTooltip('Bookmark topic'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Remove bookmark'), findsOneWidget);
+
+      // Take the quiz and answer correctly.
+      await tester.ensureVisible(find.text('Test your knowledge'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Test your knowledge'));
+      await tester.pumpAndSettle();
+      expect(find.byType(QuizScreen), findsOneWidget);
+      expect(find.text('Question 1 of 1'), findsOneWidget);
+
+      await tester.tap(
+        find.textContaining('Report it through the workplace safety'),
+      );
+      await tester.pump();
+      expect(find.text('Correct!'), findsOneWidget);
+
+      await tester.tap(find.text('See Results'));
+      await tester.pumpAndSettle();
+      expect(find.text('Quiz Complete'), findsOneWidget);
+      expect(find.text('1/1'), findsOneWidget);
+
+      await tester.tap(find.text('Back to Topic'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TopicDetailScreen), findsOneWidget);
+      expect(find.text('Best score: 1/1'), findsOneWidget);
+      expect(find.text('Completed'), findsOneWidget);
+
+      // The list reflects the updated bookmark and completion state.
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(TopicListScreen), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('summary-bookmarked')),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('summary-completed')),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('1 of 6 topics completed'), findsOneWidget);
+      expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+
+      // Both changes are persisted to SharedPreferences.
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getStringList('awareva_bookmarks'), <String>[
+        'workspace-safety',
+      ]);
+      expect(jsonDecode(prefs.getString('awareva_scores')!), <String, dynamic>{
+        'workspace-safety': 1,
+      });
+
+      // Restart the app: a fresh AppState restores the saved state.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(const MyApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Explore Topics'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TopicListScreen), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('summary-bookmarked')),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('summary-completed')),
+          matching: find.text('1'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('1 of 6 topics completed'), findsOneWidget);
+      expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    },
+  );
 }

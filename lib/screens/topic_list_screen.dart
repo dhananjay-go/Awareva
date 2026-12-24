@@ -8,12 +8,13 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/progress.dart';
 
-/// Browsable list of learning topics with bookmarks and quiz progress.
+/// Browsable list of learning topics with search, category filters, bookmarks
+/// and quiz progress.
 ///
 /// Rebuilds automatically when [appState] changes. Defaults to the built-in
 /// [sampleTopics] and [sampleQuizQuestions], but both can be supplied for
 /// previews and tests.
-class TopicListScreen extends StatelessWidget {
+class TopicListScreen extends StatefulWidget {
   const TopicListScreen({
     super.key,
     required this.appState,
@@ -30,50 +31,238 @@ class TopicListScreen extends StatelessWidget {
   final ValueChanged<Topic>? onTopicTap;
 
   @override
+  State<TopicListScreen> createState() => _TopicListScreenState();
+}
+
+class _TopicListScreenState extends State<TopicListScreen> {
+  static const String _allCategory = 'All';
+
+  final TextEditingController _searchController = TextEditingController();
+  String _query = '';
+  String _selectedCategory = _allCategory;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  List<String> get _categories {
+    final categories = <String>[_allCategory];
+    for (final topic in widget.topics) {
+      if (!categories.contains(topic.category)) {
+        categories.add(topic.category);
+      }
+    }
+    return categories;
+  }
+
+  List<Topic> get _filteredTopics {
+    final query = _query.trim().toLowerCase();
+    return widget.topics
+        .where((topic) {
+          if (_selectedCategory != _allCategory &&
+              topic.category != _selectedCategory) {
+            return false;
+          }
+          if (query.isEmpty) return true;
+          return topic.title.toLowerCase().contains(query) ||
+              topic.summary.toLowerCase().contains(query) ||
+              topic.category.toLowerCase().contains(query);
+        })
+        .toList(growable: false);
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() {
+      _query = value;
+    });
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() {
+      _query = '';
+    });
+  }
+
+  void _selectCategory(String category) {
+    if (_selectedCategory == category) return;
+    setState(() {
+      _selectedCategory = category;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Explore Topics')),
       body: SafeArea(
         top: false,
-        child: AnimatedBuilder(
-          animation: appState,
-          builder: (context, _) {
-            if (topics.isEmpty) {
-              return Center(
+        child: widget.topics.isEmpty
+            ? Center(
                 child: Text(
                   'No topics available yet.',
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
-              );
-            }
-
-            return ListView.builder(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xl,
-                AppSpacing.sm,
-                AppSpacing.xl,
-                AppSpacing.xxl,
-              ),
-              itemCount: topics.length,
-              itemBuilder: (context, index) {
-                final topic = topics[index];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-                  child: _TopicCard(
-                    topic: topic,
-                    status: getTopicStatus(topic.id, appState, quizzes),
-                    isBookmarked: appState.isBookmarked(topic.id),
-                    onToggleBookmark: () {
-                      appState.toggleBookmark(topic.id);
-                    },
-                    onTap: onTopicTap == null ? null : () => onTopicTap!(topic),
+              )
+            : Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.xl,
+                      AppSpacing.sm,
+                      AppSpacing.xl,
+                      0,
+                    ),
+                    child: TextField(
+                      controller: _searchController,
+                      onChanged: _onSearchChanged,
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        hintText: 'Search by title, summary or category',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffixIcon: _query.isEmpty
+                            ? null
+                            : IconButton(
+                                onPressed: _clearSearch,
+                                tooltip: 'Clear search',
+                                icon: const Icon(Icons.close_rounded),
+                              ),
+                      ),
+                    ),
                   ),
-                );
-              },
-            );
-          },
-        ),
+                  const SizedBox(height: AppSpacing.md),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.xl,
+                    ),
+                    child: Row(
+                      children: [
+                        for (final category in _categories) ...[
+                          if (category != _categories.first)
+                            const SizedBox(width: AppSpacing.sm),
+                          _CategoryFilterChip(
+                            label: category,
+                            selected: _selectedCategory == category,
+                            onSelected: () => _selectCategory(category),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Expanded(
+                    child: AnimatedBuilder(
+                      animation: widget.appState,
+                      builder: (context, _) {
+                        final topics = _filteredTopics;
+                        if (topics.isEmpty) {
+                          return Center(
+                            child: Padding(
+                              padding: AppSpacing.pagePadding,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.search_off_rounded,
+                                    size: 44,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                  const SizedBox(height: AppSpacing.md),
+                                  Text(
+                                    'No topics match your search',
+                                    textAlign: TextAlign.center,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(
+                                          color: AppColors.textSecondary,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }
+
+                        return ListView.builder(
+                          padding: const EdgeInsets.fromLTRB(
+                            AppSpacing.xl,
+                            0,
+                            AppSpacing.xl,
+                            AppSpacing.xxl,
+                          ),
+                          itemCount: topics.length,
+                          itemBuilder: (context, index) {
+                            final topic = topics[index];
+                            return Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: AppSpacing.lg,
+                              ),
+                              child: _TopicCard(
+                                topic: topic,
+                                status: getTopicStatus(
+                                  topic.id,
+                                  widget.appState,
+                                  widget.quizzes,
+                                ),
+                                isBookmarked: widget.appState.isBookmarked(
+                                  topic.id,
+                                ),
+                                onToggleBookmark: () {
+                                  widget.appState.toggleBookmark(topic.id);
+                                },
+                                onTap: widget.onTopicTap == null
+                                    ? null
+                                    : () => widget.onTopicTap!(topic),
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
       ),
+    );
+  }
+}
+
+class _CategoryFilterChip extends StatelessWidget {
+  const _CategoryFilterChip({
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => onSelected(),
+      showCheckmark: false,
+      selectedColor: AppColors.primary,
+      backgroundColor: AppColors.surface,
+      side: BorderSide(color: selected ? AppColors.primary : AppColors.border),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.chip),
+      labelStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
+        color: selected ? AppColors.white : AppColors.textPrimary,
+        fontWeight: FontWeight.w600,
+      ),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: AppSpacing.xs,
+      ),
+      visualDensity: VisualDensity.compact,
+      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     );
   }
 }

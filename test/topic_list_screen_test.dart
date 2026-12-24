@@ -86,7 +86,8 @@ void main() {
     expect(find.byType(ListView), findsOneWidget);
     for (final topic in sampleTopics) {
       expect(find.text(topic.title), findsOneWidget);
-      expect(find.text(topic.category), findsOneWidget);
+      // Once in the category filter chip, once on the card badge.
+      expect(find.text(topic.category), findsNWidgets(2));
       expect(find.text(topic.summary), findsOneWidget);
     }
     expect(find.byIcon(Icons.star_border_rounded), findsNWidgets(6));
@@ -190,5 +191,135 @@ void main() {
 
     expect(find.text('No topics available yet.'), findsOneWidget);
     expect(find.byType(ListView), findsNothing);
+    expect(find.byType(TextField), findsNothing);
+    expect(find.byType(ChoiceChip), findsNothing);
+  });
+
+  testWidgets('filters topics by title, summary and category '
+      'case-insensitively', (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final state = AppState();
+    await state.load();
+
+    await tester.pumpWidget(_buildScreen(state));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.byType(ChoiceChip), findsNWidgets(7));
+
+    // Title match, mixed case.
+    await tester.enterText(find.byType(TextField), 'tRaFfIc');
+    await tester.pump();
+    expect(find.text('Traffic Rules'), findsOneWidget);
+    expect(find.text('Workspace Safety'), findsNothing);
+
+    // Summary match (this phrase is not in the title or category).
+    await tester.enterText(find.byType(TextField), 'PERSONAL INFORMATION');
+    await tester.pump();
+    expect(find.text('Online Rights'), findsOneWidget);
+    expect(find.text('Traffic Rules'), findsNothing);
+
+    // Category match only.
+    await tester.enterText(find.byType(TextField), 'dIgItAl');
+    await tester.pump();
+    expect(find.text('Online Rights'), findsOneWidget);
+    expect(find.text('Workspace Safety'), findsNothing);
+
+    // Clearing the search restores every topic.
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pump();
+    expect(find.text('Workspace Safety'), findsOneWidget);
+    expect(find.text('Traffic Rules'), findsOneWidget);
+    expect(find.text('Online Rights'), findsOneWidget);
+    expect(find.byTooltip('Clear search'), findsNothing);
+
+    // Whitespace-only queries are treated as empty.
+    await tester.enterText(find.byType(TextField), '   ');
+    await tester.pump();
+    expect(find.text('Workspace Safety'), findsOneWidget);
+    expect(find.text('Online Rights'), findsOneWidget);
+  });
+
+  testWidgets('category chips filter topics and combine with search', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final state = AppState();
+    await state.load();
+
+    await tester.pumpWidget(_buildScreen(state));
+    await tester.pumpAndSettle();
+
+    final allChip = find.widgetWithText(ChoiceChip, 'All');
+    final digitalChip = find.widgetWithText(ChoiceChip, 'Digital & Privacy');
+    final roadChip = find.widgetWithText(ChoiceChip, 'Road Safety');
+    expect(allChip, findsOneWidget);
+    expect(digitalChip, findsOneWidget);
+    expect(roadChip, findsOneWidget);
+    expect(tester.widget<ChoiceChip>(allChip).selected, isTrue);
+    expect(tester.widget<ChoiceChip>(digitalChip).selected, isFalse);
+
+    await tester.tap(digitalChip);
+    await tester.pump();
+
+    expect(tester.widget<ChoiceChip>(digitalChip).selected, isTrue);
+    expect(tester.widget<ChoiceChip>(allChip).selected, isFalse);
+    expect(find.text('Online Rights'), findsOneWidget);
+    expect(find.text('Workspace Safety'), findsNothing);
+
+    // A search that does not match the selected category shows the empty state.
+    await tester.enterText(find.byType(TextField), 'traffic');
+    await tester.pump();
+    expect(find.text('No topics match your search'), findsOneWidget);
+    expect(find.text('Online Rights'), findsNothing);
+    expect(find.text('Traffic Rules'), findsNothing);
+
+    // Clearing the search keeps the selected category filter.
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pump();
+    expect(find.text('Online Rights'), findsOneWidget);
+    expect(find.text('Workspace Safety'), findsNothing);
+    expect(find.text('No topics match your search'), findsNothing);
+
+    // Switching categories replaces the results.
+    await tester.tap(roadChip);
+    await tester.pump();
+    expect(find.text('Traffic Rules'), findsOneWidget);
+    expect(find.text('Online Rights'), findsNothing);
+
+    await tester.tap(allChip);
+    await tester.pump();
+    expect(find.text('Workspace Safety'), findsOneWidget);
+    expect(find.text('Traffic Rules'), findsOneWidget);
+    expect(find.text('Online Rights'), findsOneWidget);
+  });
+
+  testWidgets('shows No topics match your search when nothing matches', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 1800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final state = AppState();
+    await state.load();
+
+    await tester.pumpWidget(_buildScreen(state));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField), 'zzzz-no-match');
+    await tester.pump();
+
+    expect(find.text('No topics match your search'), findsOneWidget);
+    expect(find.text('Workspace Safety'), findsNothing);
+    expect(find.text('Online Rights'), findsNothing);
+    // Search and category chips remain available.
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.byType(ChoiceChip), findsNWidgets(7));
+
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pump();
+    expect(find.text('No topics match your search'), findsNothing);
+    expect(find.text('Workspace Safety'), findsOneWidget);
   });
 }

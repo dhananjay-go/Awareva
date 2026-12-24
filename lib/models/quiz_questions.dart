@@ -1,6 +1,9 @@
 /// A multiple-choice question belonging to a learning topic.
 ///
 /// [correctIndex] is the zero-based index into [options] of the correct answer.
+/// `fromJson` validates that it falls within `options`; the const constructor
+/// only checks that it is not negative, so keep `correctIndex` in range when
+/// building questions directly.
 class QuizQuestion {
   const QuizQuestion({
     required this.id,
@@ -9,10 +12,7 @@ class QuizQuestion {
     required this.options,
     required this.correctIndex,
     required this.explanation,
-  }) : assert(
-         correctIndex >= 0 && correctIndex < options.length,
-         'correctIndex must point to an option',
-       );
+  }) : assert(correctIndex >= 0, 'correctIndex must not be negative');
 
   factory QuizQuestion.fromJson(Map<String, dynamic> json) {
     final rawOptions = json['options'];

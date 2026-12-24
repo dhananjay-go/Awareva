@@ -103,6 +103,10 @@ void main() {
     expect(find.text('Quiz'), findsOneWidget);
     expect(find.text('Question 1 of 2'), findsOneWidget);
     expect(find.text('First question?'), findsOneWidget);
+    expect(find.text('Right A'), findsOneWidget);
+    expect(find.text('Wrong B'), findsOneWidget);
+    expect(find.text('Wrong C'), findsOneWidget);
+    expect(find.text('Wrong D'), findsOneWidget);
     expect(find.text('Other topic question?'), findsNothing);
     expect(find.text('Next Question'), findsOneWidget);
 
@@ -129,6 +133,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Not quite'), findsOneWidget);
+    expect(find.text('Correct answer: Right B'), findsOneWidget);
     expect(find.text('Second explanation.'), findsOneWidget);
 
     await tester.tap(find.text('See Results'));
@@ -250,6 +255,41 @@ void main() {
 
     expect(find.byType(QuizScreen), findsNothing);
     expect(find.text('Open Quiz'), findsOneWidget);
+  });
+
+  testWidgets('only asks questions with exactly four options', (
+    WidgetTester tester,
+  ) async {
+    await useTallSurface(tester);
+    final state = AppState();
+    await state.load();
+
+    await _pumpQuizFromHost(
+      tester,
+      state,
+      quizzes: const <QuizQuestion>[
+        QuizQuestion(
+          id: 'three-options',
+          topicID: 'demo-topic',
+          question: 'Unsupported question?',
+          options: <String>['A', 'B', 'C'],
+          correctIndex: 0,
+          explanation: 'Should be skipped.',
+        ),
+        QuizQuestion(
+          id: 'valid',
+          topicID: 'demo-topic',
+          question: 'Valid question?',
+          options: <String>['A', 'B', 'C', 'D'],
+          correctIndex: 2,
+          explanation: 'Valid explanation.',
+        ),
+      ],
+    );
+
+    expect(find.text('Question 1 of 1'), findsOneWidget);
+    expect(find.text('Valid question?'), findsOneWidget);
+    expect(find.text('Unsupported question?'), findsNothing);
   });
 
   testWidgets('app bar back button returns to the previous screen', (

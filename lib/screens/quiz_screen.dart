@@ -9,9 +9,11 @@ import '../utils/progress.dart';
 
 /// Multiple-choice quiz for a single topic.
 ///
-/// Questions are answered one at a time. Tapping an option immediately reveals
-/// whether it was correct and shows the explanation. When the last question is
-/// completed, the score is saved as the topic's best score through [appState].
+/// Shows one question at a time with its four option buttons and a
+/// "Question X of Y" progress label. Tapping an option immediately reveals
+/// green/red feedback and the explanation, after which the user can continue
+/// to the next question. When the last question is completed, the score is
+/// saved as the topic's best score through [appState].
 class QuizScreen extends StatefulWidget {
   const QuizScreen({
     super.key,
@@ -44,7 +46,13 @@ class _QuizScreenState extends State<QuizScreen> {
     super.initState();
     final allQuizzes = widget.quizzes ?? sampleQuizQuestions;
     _questions = allQuizzes
-        .where((quiz) => quiz.topicID == widget.topic.id)
+        .where(
+          (quiz) =>
+              quiz.topicID == widget.topic.id &&
+              quiz.options.length == 4 &&
+              quiz.correctIndex >= 0 &&
+              quiz.correctIndex < quiz.options.length,
+        )
         .toList(growable: false);
   }
 
@@ -180,13 +188,29 @@ class _QuizScreenState extends State<QuizScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      'Question ${_currentIndex + 1} of $total',
-                      style: textTheme.labelMedium?.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.4,
-                      ),
+                    Row(
+                      children: [
+                        Text(
+                          'Question ${_currentIndex + 1} of $total',
+                          style: textTheme.labelMedium?.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.4,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(
+                          child: Text(
+                            widget.topic.title,
+                            textAlign: TextAlign.end,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.labelSmall?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.sm),
                     ClipRRect(
@@ -225,6 +249,7 @@ class _QuizScreenState extends State<QuizScreen> {
                       _FeedbackCard(
                         isCorrect: isCorrect,
                         explanation: question.explanation,
+                        correctAnswer: question.correctAnswer,
                       ),
                     ],
                   ],
@@ -487,10 +512,15 @@ class _OptionTile extends StatelessWidget {
 }
 
 class _FeedbackCard extends StatelessWidget {
-  const _FeedbackCard({required this.isCorrect, required this.explanation});
+  const _FeedbackCard({
+    required this.isCorrect,
+    required this.explanation,
+    required this.correctAnswer,
+  });
 
   final bool isCorrect;
   final String explanation;
+  final String correctAnswer;
 
   @override
   Widget build(BuildContext context) {
@@ -529,6 +559,17 @@ class _FeedbackCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
+          if (!isCorrect) ...[
+            Text(
+              'Correct answer: $correctAnswer',
+              style: textTheme.bodyMedium?.copyWith(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w600,
+                height: 1.4,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+          ],
           Text(
             explanation,
             style: textTheme.bodyMedium?.copyWith(

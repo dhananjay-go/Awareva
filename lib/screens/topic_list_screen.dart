@@ -817,7 +817,12 @@ class _TopicCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: AppSpacing.xs),
-              Text(topic.title, style: textTheme.titleLarge),
+              Text(
+                topic.title,
+                style: textTheme.titleLarge,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
               const SizedBox(height: AppSpacing.sm),
               Text(
                 topic.summary,

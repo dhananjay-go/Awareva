@@ -812,4 +812,35 @@ void main() {
     expect(_statusBadge(topicStatusCompleted), findsOneWidget);
     expect(_summaryValue('completed', '1'), findsOneWidget);
   });
+
+  testWidgets('long topic titles are clamped to two lines without overflow', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(360, 720));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final state = AppState();
+    await state.load();
+    const longTitle =
+        'UnderstandingYourFundamentalRightsAndRemediesUnderIndianConsumer'
+        'ProtectionAndWorkplaceSafetyLaws';
+    const longTopic = Topic(
+      id: 'long-title-topic',
+      title: longTitle,
+      category: 'A Very Long Category Name For Narrow Cards',
+      summary: 'A short summary that still fits on a card.',
+      explanation: 'Explanation.',
+    );
+
+    await tester.pumpWidget(
+      _buildScreen(state, topics: const <Topic>[longTopic]),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final titleText = tester.widget<Text>(find.text(longTitle));
+    expect(titleText.maxLines, 2);
+    expect(titleText.overflow, TextOverflow.ellipsis);
+    expect(find.text(longTitle), findsOneWidget);
+    expect(find.text('No topics here yet'), findsNothing);
+  });
 }

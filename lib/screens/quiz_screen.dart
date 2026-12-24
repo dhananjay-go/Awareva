@@ -50,18 +50,40 @@ class _QuizScreenState extends State<QuizScreen> {
     return 'Keep going! Review this topic and try the quiz again.';
   }
 
-  late final List<QuizQuestion> _questions;
+  late List<QuizQuestion> _questions;
+  final ScrollController _scrollController = ScrollController();
   int _currentIndex = 0;
   int _score = 0;
   int? _selectedIndex;
   bool _answered = false;
   bool _finished = false;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
     super.initState();
+    _questions = _validQuestions();
+  }
+
+  @override
+  void didUpdateWidget(covariant QuizScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.topic.id != widget.topic.id ||
+        !_sameQuizzes(oldWidget.quizzes, widget.quizzes)) {
+      _questions = _validQuestions();
+      _resetQuiz();
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  List<QuizQuestion> _validQuestions() {
     final allQuizzes = widget.quizzes ?? sampleQuizQuestions;
-    _questions = allQuizzes
+    return allQuizzes
         .where(
           (quiz) =>
               quiz.topicID == widget.topic.id &&
@@ -70,6 +92,31 @@ class _QuizScreenState extends State<QuizScreen> {
               quiz.correctIndex < quiz.options.length,
         )
         .toList(growable: false);
+  }
+
+  bool _sameQuizzes(List<QuizQuestion>? a, List<QuizQuestion>? b) {
+    if (identical(a, b)) return true;
+    if (a == null || b == null || a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!identical(a[i], b[i]) && a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  void _resetQuiz() {
+    _currentIndex = 0;
+    _score = 0;
+    _selectedIndex = null;
+    _answered = false;
+    _finished = false;
+    _isSubmitting = false;
+  }
+
+  void _scrollToTop() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scrollController.hasClients) return;
+      _scrollController.jumpTo(0);
+    });
   }
 
   QuizQuestion get _currentQuestion => _questions[_currentIndex];
@@ -87,30 +134,32 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   Future<void> _next() async {
-    if (!_answered) return;
+    if (_isSubmitting || _finished || !_answered) return;
     if (_currentIndex < _questions.length - 1) {
       setState(() {
         _currentIndex++;
         _selectedIndex = null;
         _answered = false;
       });
+      _scrollToTop();
       return;
     }
 
     setState(() {
-      _finished = true;
+      _isSubmitting = true;
     });
     await widget.appState.setBestScore(widget.topic.id, _score);
+    if (!mounted) return;
+    setState(() {
+      _finished = true;
+      _isSubmitting = false;
+    });
   }
 
   void _retry() {
-    setState(() {
-      _currentIndex = 0;
-      _score = 0;
-      _selectedIndex = null;
-      _answered = false;
-      _finished = false;
-    });
+    if (_isSubmitting) return;
+    setState(_resetQuiz);
+    _scrollToTop();
   }
 
   @override
@@ -192,6 +241,8 @@ class _QuizScreenState extends State<QuizScreen> {
       children: [
         Expanded(
           child: SingleChildScrollView(
+            key: ValueKey<String>('quiz-question-$_currentIndex'),
+            controller: _scrollController,
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.xl,
               AppSpacing.sm,
@@ -291,7 +342,7 @@ class _QuizScreenState extends State<QuizScreen> {
               child: SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  onPressed: _answered ? _next : null,
+                  onPressed: _answered && !_isSubmitting ? _next : null,
                   child: Text(isLast ? 'See Results' : 'Next Question'),
                 ),
               ),
@@ -311,6 +362,7 @@ class _QuizScreenState extends State<QuizScreen> {
     final message = _resultMessage(percentage);
 
     return SingleChildScrollView(
+      key: const ValueKey('quiz-results'),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.xl,
         AppSpacing.xl,

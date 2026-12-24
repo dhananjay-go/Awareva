@@ -95,6 +95,17 @@ const List<QuizQuestion> _quizzes = <QuizQuestion>[
   ),
 ];
 
+class _CountingStorage extends AppStorage {
+  int saveCount = 0;
+
+  @override
+  Future<void> saveBestScores(Map<String, int> scores) async {
+    saveCount++;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await super.saveBestScores(scores);
+  }
+}
+
 Future<void> _pumpQuizFromHost(
   WidgetTester tester,
   AppState state, {
@@ -301,6 +312,125 @@ void main() {
     expect(find.text('Question 1 of 2'), findsOneWidget);
     expect(find.text('First question?'), findsOneWidget);
     expect(find.text('Correct!'), findsNothing);
+    expect(state.getBestScore('demo-topic'), 2);
+  });
+
+  testWidgets('scrolls back to the top when moving to the next question', (
+    WidgetTester tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 560));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final state = AppState();
+    await state.load();
+
+    await _pumpQuizFromHost(tester, state);
+
+    await tester.tap(find.text('Right A'));
+    await tester.pump();
+
+    final firstScroll = find.byKey(const ValueKey('quiz-question-0'));
+    await tester.drag(firstScroll, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<SingleChildScrollView>(firstScroll).controller!.offset,
+      greaterThan(0),
+    );
+
+    await tester.tap(find.text('Next Question'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Question 2 of 2'), findsOneWidget);
+    final secondScroll = find.byKey(const ValueKey('quiz-question-1'));
+    expect(
+      tester.widget<SingleChildScrollView>(secondScroll).controller!.offset,
+      0,
+    );
+  });
+
+  testWidgets('reloads questions and resets progress when the quiz changes', (
+    WidgetTester tester,
+  ) async {
+    final state = AppState();
+    await state.load();
+    final quizzes = ValueNotifier<List<QuizQuestion>>(_quizzes);
+    addTearDown(quizzes.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: ValueListenableBuilder<List<QuizQuestion>>(
+          valueListenable: quizzes,
+          builder: (_, currentQuizzes, _) => QuizScreen(
+            topic: _topic,
+            appState: state,
+            quizzes: currentQuizzes,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Right A'));
+    await tester.pump();
+    await tester.tap(find.text('Next Question'));
+    await tester.pumpAndSettle();
+    expect(find.text('Question 2 of 2'), findsOneWidget);
+
+    quizzes.value = const <QuizQuestion>[
+      QuizQuestion(
+        id: 'replacement-1',
+        topicID: 'demo-topic',
+        question: 'Replacement question?',
+        options: <String>['New A', 'New B', 'New C', 'New D'],
+        correctIndex: 3,
+        explanation: 'Replacement explanation.',
+      ),
+    ];
+    await tester.pumpAndSettle();
+
+    expect(find.text('Question 1 of 1'), findsOneWidget);
+    expect(find.text('Replacement question?'), findsOneWidget);
+    expect(find.text('Second question?'), findsNothing);
+    expect(find.text('Correct!'), findsNothing);
+  });
+
+  testWidgets('double taps on Next and See Results do not skip or save twice', (
+    WidgetTester tester,
+  ) async {
+    await useTallSurface(tester);
+    final storage = _CountingStorage();
+    final state = AppState(storage: storage);
+    await state.load();
+
+    await _pumpQuizFromHost(tester, state);
+
+    await tester.tap(find.text('Right A'));
+    await tester.pump();
+
+    // Two quick taps before the frame rebuilds should only advance once.
+    await tester.tap(find.text('Next Question'));
+    await tester.tap(find.text('Next Question'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(find.text('Question 2 of 2'), findsOneWidget);
+
+    await tester.tap(find.text('Right B'));
+    await tester.pump();
+
+    // Two quick taps on the final action should only save once.
+    await tester.tap(find.text('See Results'));
+    await tester.tap(find.text('See Results'), warnIfMissed: false);
+    await tester.pump();
+    expect(storage.saveCount, 1);
+    expect(find.text('Quiz Results'), findsNothing);
+    final button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'See Results'),
+    );
+    expect(button.onPressed, isNull);
+
+    await tester.pumpAndSettle();
+    expect(storage.saveCount, 1);
+    expect(find.text('Quiz Results'), findsOneWidget);
+    expect(find.text('2/2'), findsOneWidget);
     expect(state.getBestScore('demo-topic'), 2);
   });
 

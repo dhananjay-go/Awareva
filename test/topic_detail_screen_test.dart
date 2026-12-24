@@ -1,5 +1,7 @@
 import 'package:awareva_app/data/sample_topics.dart';
 import 'package:awareva_app/models/topic.dart';
+import 'package:awareva_app/screens/quick_reference_screen.dart';
+import 'package:awareva_app/screens/quiz_screen.dart';
 import 'package:awareva_app/screens/topic_detail_screen.dart';
 import 'package:awareva_app/state/app_state.dart';
 import 'package:awareva_app/theme/app_theme.dart';
@@ -143,7 +145,7 @@ void main() {
     expect(find.text('Quiz for this topic is coming soon.'), findsNothing);
   });
 
-  testWidgets('Test your knowledge shows a message without a callback', (
+  testWidgets('Test your knowledge opens the quiz screen without a callback', (
     WidgetTester tester,
   ) async {
     await useTallSurface(tester);
@@ -154,13 +156,17 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Test your knowledge'));
-    await tester.pump();
-
-    expect(find.text('Quiz for this topic is coming soon.'), findsOneWidget);
-
-    // Let the snack bar time out so no timer is left pending.
-    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
+
+    expect(find.byType(QuizScreen), findsOneWidget);
+    expect(find.text('Question 1 of 1'), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TopicDetailScreen), findsOneWidget);
+    expect(find.byType(QuizScreen), findsNothing);
   });
 
   testWidgets('Quick Reference invokes the provided callback', (
@@ -183,7 +189,7 @@ void main() {
     expect(find.byType(BottomSheet), findsNothing);
   });
 
-  testWidgets('Quick Reference opens a summary bottom sheet by default', (
+  testWidgets('Quick Reference opens the reference screen by default', (
     WidgetTester tester,
   ) async {
     await useTallSurface(tester);
@@ -197,24 +203,19 @@ void main() {
     await tester.tap(find.text('Quick Reference'));
     await tester.pumpAndSettle();
 
-    final sheet = find.byType(BottomSheet);
-    expect(sheet, findsOneWidget);
-    expect(
-      find.descendant(of: sheet, matching: find.text('Quick Reference')),
-      findsOneWidget,
-    );
-    // The sheet repeats the topic's key points and law references.
-    for (final point in topic.keyPoints) {
-      expect(
-        find.descendant(of: sheet, matching: find.text(point)),
-        findsWidgets,
-      );
-    }
+    expect(find.byType(QuickReferenceScreen), findsOneWidget);
+    expect(find.text('Quick Reference'), findsOneWidget);
+    expect(find.text('Key Points'), findsOneWidget);
+    expect(find.text('Law References'), findsOneWidget);
     for (final reference in topic.lawReferences) {
-      expect(
-        find.descendant(of: sheet, matching: find.text(reference)),
-        findsOneWidget,
-      );
+      expect(find.text(reference), findsOneWidget);
     }
+    expect(find.byType(BackButton), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TopicDetailScreen), findsOneWidget);
+    expect(find.byType(QuickReferenceScreen), findsNothing);
   });
 }

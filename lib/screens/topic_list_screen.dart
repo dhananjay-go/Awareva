@@ -33,43 +33,46 @@ class TopicListScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Explore Topics')),
-      body: AnimatedBuilder(
-        animation: appState,
-        builder: (context, _) {
-          if (topics.isEmpty) {
-            return Center(
-              child: Text(
-                'No topics available yet.',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            );
-          }
-
-          return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.xl,
-              AppSpacing.sm,
-              AppSpacing.xl,
-              AppSpacing.xxl,
-            ),
-            itemCount: topics.length,
-            itemBuilder: (context, index) {
-              final topic = topics[index];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-                child: _TopicCard(
-                  topic: topic,
-                  status: getTopicStatus(topic.id, appState, quizzes),
-                  isBookmarked: appState.isBookmarked(topic.id),
-                  onToggleBookmark: () {
-                    appState.toggleBookmark(topic.id);
-                  },
-                  onTap: onTopicTap == null ? null : () => onTopicTap!(topic),
+      body: SafeArea(
+        top: false,
+        child: AnimatedBuilder(
+          animation: appState,
+          builder: (context, _) {
+            if (topics.isEmpty) {
+              return Center(
+                child: Text(
+                  'No topics available yet.',
+                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
               );
-            },
-          );
-        },
+            }
+
+            return ListView.builder(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xl,
+                AppSpacing.sm,
+                AppSpacing.xl,
+                AppSpacing.xxl,
+              ),
+              itemCount: topics.length,
+              itemBuilder: (context, index) {
+                final topic = topics[index];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+                  child: _TopicCard(
+                    topic: topic,
+                    status: getTopicStatus(topic.id, appState, quizzes),
+                    isBookmarked: appState.isBookmarked(topic.id),
+                    onToggleBookmark: () {
+                      appState.toggleBookmark(topic.id);
+                    },
+                    onTap: onTopicTap == null ? null : () => onTopicTap!(topic),
+                  ),
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }

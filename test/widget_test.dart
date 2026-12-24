@@ -1,4 +1,6 @@
 import 'package:awareva_app/main.dart';
+import 'package:awareva_app/screens/quick_reference_screen.dart';
+import 'package:awareva_app/screens/quiz_screen.dart';
 import 'package:awareva_app/screens/topic_detail_screen.dart';
 import 'package:awareva_app/screens/topic_list_screen.dart';
 import 'package:awareva_app/screens/welcome_screen.dart';
@@ -6,6 +8,15 @@ import 'package:awareva_app/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+Future<void> _openFirstTopic(WidgetTester tester) async {
+  await tester.pumpWidget(const MyApp());
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Explore Topics'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Workspace Safety'));
+  await tester.pumpAndSettle();
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -94,5 +105,59 @@ void main() {
     expect(find.text('Law References'), findsOneWidget);
     expect(find.text('Test your knowledge'), findsOneWidget);
     expect(find.text('Quick Reference'), findsOneWidget);
+  });
+
+  testWidgets('Test your knowledge opens the quiz and back returns through '
+      'the stack', (WidgetTester tester) async {
+    await _openFirstTopic(tester);
+    expect(find.byType(TopicDetailScreen), findsOneWidget);
+
+    await tester.ensureVisible(find.text('Test your knowledge'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Test your knowledge'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(QuizScreen), findsOneWidget);
+    expect(find.text('Question 1 of 1'), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
+
+    // Quiz -> Detail.
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(TopicDetailScreen), findsOneWidget);
+    expect(find.byType(QuizScreen), findsNothing);
+
+    // Detail -> Topic list.
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(TopicListScreen), findsOneWidget);
+    expect(find.byType(TopicDetailScreen), findsNothing);
+
+    // Topic list -> Welcome.
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(WelcomeScreen), findsOneWidget);
+    expect(find.byType(TopicListScreen), findsNothing);
+  });
+
+  testWidgets('Quick Reference opens the reference screen and back returns '
+      'to the topic', (WidgetTester tester) async {
+    await _openFirstTopic(tester);
+
+    await tester.ensureVisible(find.text('Quick Reference'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quick Reference'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(QuickReferenceScreen), findsOneWidget);
+    expect(find.text('Quick Reference'), findsOneWidget);
+    expect(find.text('Key Points'), findsOneWidget);
+    expect(find.text('Law References'), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TopicDetailScreen), findsOneWidget);
+    expect(find.byType(QuickReferenceScreen), findsNothing);
   });
 }

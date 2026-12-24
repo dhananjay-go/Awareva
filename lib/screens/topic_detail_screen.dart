@@ -5,12 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import '../models/topic.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import 'quick_reference_screen.dart';
+import 'quiz_screen.dart';
 
 /// Full reading view for a single topic.
 ///
 /// Shows the topic's summary, explanation, examples, key points and law
 /// references, with a bookmark toggle in the app bar and actions to start the
-/// quiz or open a quick reference sheet.
+/// quiz or open the quick reference screen.
 class TopicDetailScreen extends StatelessWidget {
   const TopicDetailScreen({
     super.key,
@@ -23,87 +25,31 @@ class TopicDetailScreen extends StatelessWidget {
   final Topic topic;
   final AppState appState;
 
-  /// Called when "Test your knowledge" is tapped. When null, a short message
-  /// is shown until the quiz screen is wired up.
+  /// Called when "Test your knowledge" is tapped. When null, [QuizScreen] for
+  /// this topic is pushed with a [MaterialPageRoute].
   final VoidCallback? onTestKnowledge;
 
-  /// Called when "Quick Reference" is tapped. When null, a bottom sheet with
-  /// the topic's key points and law references is shown.
+  /// Called when "Quick Reference" is tapped. When null,
+  /// [QuickReferenceScreen] for this topic is pushed with a
+  /// [MaterialPageRoute].
   final VoidCallback? onQuickReference;
 
-  void _showQuizUnavailable(BuildContext context) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(content: Text('Quiz for this topic is coming soon.')),
-      );
+  void _openQuiz(BuildContext context) {
+    unawaited(
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => QuizScreen(topic: topic, appState: appState),
+        ),
+      ),
+    );
   }
 
-  void _showQuickReference(BuildContext context) {
+  void _openQuickReference(BuildContext context) {
     unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        showDragHandle: true,
-        isScrollControlled: true,
-        backgroundColor: AppColors.surface,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.sheet),
-        builder: (sheetContext) {
-          final textTheme = Theme.of(sheetContext).textTheme;
-          final hasNotes =
-              topic.keyPoints.isNotEmpty || topic.lawReferences.isNotEmpty;
-
-          return SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xl,
-                0,
-                AppSpacing.xl,
-                AppSpacing.xl,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Quick Reference',
-                    style: textTheme.titleLarge?.copyWith(
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(topic.title, style: textTheme.bodyMedium),
-                  const SizedBox(height: AppSpacing.lg),
-                  if (!hasNotes)
-                    Text(
-                      'No quick reference notes for this topic.',
-                      style: textTheme.bodyMedium,
-                    )
-                  else ...[
-                    if (topic.keyPoints.isNotEmpty) ...[
-                      Text('Key Points', style: textTheme.titleLarge),
-                      const SizedBox(height: AppSpacing.md),
-                      for (var i = 0; i < topic.keyPoints.length; i++) ...[
-                        if (i > 0) const SizedBox(height: AppSpacing.sm),
-                        _KeyPointItem(text: topic.keyPoints[i]),
-                      ],
-                    ],
-                    if (topic.keyPoints.isNotEmpty &&
-                        topic.lawReferences.isNotEmpty)
-                      const SizedBox(height: AppSpacing.xl),
-                    if (topic.lawReferences.isNotEmpty) ...[
-                      Text('Law References', style: textTheme.titleLarge),
-                      const SizedBox(height: AppSpacing.md),
-                      for (var i = 0; i < topic.lawReferences.length; i++) ...[
-                        if (i > 0) const SizedBox(height: AppSpacing.sm),
-                        _LawReferenceItem(reference: topic.lawReferences[i]),
-                      ],
-                    ],
-                  ],
-                ],
-              ),
-            ),
-          );
-        },
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => QuickReferenceScreen(topic: topic),
+        ),
       ),
     );
   }
@@ -218,16 +164,14 @@ class TopicDetailScreen extends StatelessWidget {
                       ],
                       const SizedBox(height: AppSpacing.xxl),
                       FilledButton(
-                        onPressed:
-                            onTestKnowledge ??
-                            () => _showQuizUnavailable(context),
+                        onPressed: onTestKnowledge ?? () => _openQuiz(context),
                         child: const Text('Test your knowledge'),
                       ),
                       const SizedBox(height: AppSpacing.md),
                       OutlinedButton(
                         onPressed:
                             onQuickReference ??
-                            () => _showQuickReference(context),
+                            () => _openQuickReference(context),
                         child: const Text('Quick Reference'),
                       ),
                     ],

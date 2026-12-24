@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/sample_quizzes.dart';
@@ -212,7 +214,9 @@ class _TopicListScreenState extends State<TopicListScreen> {
                                   topic.id,
                                 ),
                                 onToggleBookmark: () {
-                                  widget.appState.toggleBookmark(topic.id);
+                                  unawaited(
+                                    widget.appState.toggleBookmark(topic.id),
+                                  );
                                 },
                                 onTap: widget.onTopicTap == null
                                     ? null
@@ -305,6 +309,7 @@ class _TopicCard extends StatelessWidget {
                     ),
                   ),
                   IconButton(
+                    isSelected: isBookmarked,
                     onPressed: onToggleBookmark,
                     icon: Icon(
                       isBookmarked

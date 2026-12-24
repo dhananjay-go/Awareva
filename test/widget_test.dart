@@ -160,4 +160,40 @@ void main() {
     expect(find.byType(TopicDetailScreen), findsOneWidget);
     expect(find.byType(ReferenceScreen), findsNothing);
   });
+
+  testWidgets('bookmark star stays in sync between the topic list and detail', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Explore Topics'));
+    await tester.pumpAndSettle();
+
+    // Bookmark the first topic from the list card.
+    expect(find.byIcon(Icons.star_rounded), findsNothing);
+    await tester.tap(find.byTooltip('Bookmark topic').first);
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+
+    // The detail screen shows the same topic as bookmarked.
+    await tester.tap(find.text('Workspace Safety'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TopicDetailScreen), findsOneWidget);
+    expect(find.byTooltip('Remove bookmark'), findsOneWidget);
+    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+
+    // Removing the bookmark from the detail app bar updates the shared state.
+    await tester.tap(find.byTooltip('Remove bookmark'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Bookmark topic'), findsOneWidget);
+    expect(find.byIcon(Icons.star_rounded), findsNothing);
+
+    // Back on the list, the card is no longer marked with a filled star.
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.byType(TopicListScreen), findsOneWidget);
+    expect(find.byIcon(Icons.star_rounded), findsNothing);
+    expect(find.byTooltip('Remove bookmark'), findsNothing);
+    expect(find.byTooltip('Bookmark topic'), findsWidgets);
+  });
 }

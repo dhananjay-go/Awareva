@@ -91,8 +91,9 @@ class TopicDetailScreen extends StatelessWidget {
             ),
             actions: [
               IconButton(
+                isSelected: isBookmarked,
                 onPressed: () {
-                  appState.toggleBookmark(topic.id);
+                  unawaited(appState.toggleBookmark(topic.id));
                 },
                 icon: Icon(
                   isBookmarked ? Icons.star_rounded : Icons.star_border_rounded,

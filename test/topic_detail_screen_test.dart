@@ -1,3 +1,4 @@
+import 'package:awareva_app/data/sample_quizzes.dart';
 import 'package:awareva_app/data/sample_topics.dart';
 import 'package:awareva_app/models/topic.dart';
 import 'package:awareva_app/screens/quick_reference_screen.dart';
@@ -162,11 +163,49 @@ void main() {
     expect(find.text('Question 1 of 1'), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
 
+    // The quiz is opened with only this topic's questions.
+    final quizScreen = tester.widget<QuizScreen>(find.byType(QuizScreen));
+    final expected = sampleQuizQuestions
+        .where((quiz) => quiz.topicID == _topic.id)
+        .toList(growable: false);
+    expect(quizScreen.quizzes, isNotNull);
+    expect(
+      quizScreen.quizzes!.map((quiz) => quiz.id),
+      orderedEquals(expected.map((quiz) => quiz.id)),
+    );
+
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
     expect(find.byType(TopicDetailScreen), findsOneWidget);
     expect(find.byType(QuizScreen), findsNothing);
+  });
+
+  testWidgets('shows a disabled Quiz comming soon button when no quiz exists', (
+    WidgetTester tester,
+  ) async {
+    await useTallSurface(tester);
+    final state = AppState();
+    await state.load();
+    final topic = sampleTopics.firstWhere(
+      (topic) => sampleQuizQuestions.every((quiz) => quiz.topicID != topic.id),
+    );
+
+    await tester.pumpWidget(_buildScreen(topic, state));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Test your knowledge'), findsNothing);
+    expect(find.text('Quiz comming soon'), findsOneWidget);
+    final button = tester.widget<FilledButton>(
+      find.widgetWithText(FilledButton, 'Quiz comming soon'),
+    );
+    expect(button.onPressed, isNull);
+
+    await tester.tap(find.text('Quiz comming soon'), warnIfMissed: false);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(QuizScreen), findsNothing);
+    expect(find.byType(TopicDetailScreen), findsOneWidget);
   });
 
   testWidgets('Quick Reference invokes the provided callback', (

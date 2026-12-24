@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../data/sample_quizzes.dart';
+import '../models/quiz_questions.dart';
 import '../models/topic.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -18,6 +20,7 @@ class TopicDetailScreen extends StatelessWidget {
     super.key,
     required this.topic,
     required this.appState,
+    this.quizzes = sampleQuizQuestions,
     this.onTestKnowledge,
     this.onQuickReference,
   });
@@ -25,8 +28,13 @@ class TopicDetailScreen extends StatelessWidget {
   final Topic topic;
   final AppState appState;
 
-  /// Called when "Test your knowledge" is tapped. When null, [QuizScreen] for
-  /// this topic is pushed with a [MaterialPageRoute].
+  /// Questions to look through for this topic's quiz. Defaults to
+  /// [sampleQuizQuestions].
+  final List<QuizQuestion> quizzes;
+
+  /// Called when "Test your knowledge" is tapped and the topic has a quiz.
+  /// When null, [QuizScreen] for this topic is pushed with a
+  /// [MaterialPageRoute].
   final VoidCallback? onTestKnowledge;
 
   /// Called when "Quick Reference" is tapped. When null,
@@ -34,11 +42,23 @@ class TopicDetailScreen extends StatelessWidget {
   /// [MaterialPageRoute].
   final VoidCallback? onQuickReference;
 
-  void _openQuiz(BuildContext context) {
+  /// Valid quiz questions belonging to [topic].
+  List<QuizQuestion> get _topicQuizzes => quizzes
+      .where(
+        (quiz) =>
+            quiz.topicID == topic.id &&
+            quiz.options.length == 4 &&
+            quiz.correctIndex >= 0 &&
+            quiz.correctIndex < quiz.options.length,
+      )
+      .toList(growable: false);
+
+  void _openQuiz(BuildContext context, List<QuizQuestion> questions) {
     unawaited(
       Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => QuizScreen(topic: topic, appState: appState),
+          builder: (_) =>
+              QuizScreen(topic: topic, appState: appState, quizzes: questions),
         ),
       ),
     );
@@ -56,6 +76,9 @@ class TopicDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final topicQuizzes = _topicQuizzes;
+    final hasQuiz = topicQuizzes.isNotEmpty;
+
     return AnimatedBuilder(
       animation: appState,
       builder: (context, _) {
@@ -164,8 +187,13 @@ class TopicDetailScreen extends StatelessWidget {
                       ],
                       const SizedBox(height: AppSpacing.xxl),
                       FilledButton(
-                        onPressed: onTestKnowledge ?? () => _openQuiz(context),
-                        child: const Text('Test your knowledge'),
+                        onPressed: hasQuiz
+                            ? (onTestKnowledge ??
+                                  () => _openQuiz(context, topicQuizzes))
+                            : null,
+                        child: Text(
+                          hasQuiz ? 'Test your knowledge' : 'Quiz comming soon',
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.md),
                       OutlinedButton(

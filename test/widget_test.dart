@@ -1,6 +1,6 @@
 import 'package:awareva_app/main.dart';
-import 'package:awareva_app/screens/quick_reference_screen.dart';
 import 'package:awareva_app/screens/quiz_screen.dart';
+import 'package:awareva_app/screens/reference_screen.dart';
 import 'package:awareva_app/screens/topic_detail_screen.dart';
 import 'package:awareva_app/screens/topic_list_screen.dart';
 import 'package:awareva_app/screens/welcome_screen.dart';
@@ -149,7 +149,7 @@ void main() {
     await tester.tap(find.text('Quick Reference'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(QuickReferenceScreen), findsOneWidget);
+    expect(find.byType(ReferenceScreen), findsOneWidget);
     expect(find.text('Quick Reference'), findsOneWidget);
     expect(find.text('Key Points'), findsOneWidget);
     expect(find.text('Law References'), findsOneWidget);
@@ -158,6 +158,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(TopicDetailScreen), findsOneWidget);
-    expect(find.byType(QuickReferenceScreen), findsNothing);
+    expect(find.byType(ReferenceScreen), findsNothing);
   });
 }

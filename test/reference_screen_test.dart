@@ -1,6 +1,6 @@
 import 'package:awareva_app/data/sample_topics.dart';
 import 'package:awareva_app/models/topic.dart';
-import 'package:awareva_app/screens/quick_reference_screen.dart';
+import 'package:awareva_app/screens/reference_screen.dart';
 import 'package:awareva_app/theme/app_theme.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +11,16 @@ const Topic _topicWithoutNotes = Topic(
   category: 'Demo',
   summary: 'Only a summary is available.',
   explanation: 'No extra notes.',
+);
+
+const Topic _topicWithKeyPointsOnly = Topic(
+  id: 'key-points-topic',
+  title: 'Key Points Only',
+  category: 'Demo',
+  summary: 'Summary that should stay hidden.',
+  explanation: 'Explanation that should stay hidden.',
+  examples: <String>['Example that should stay hidden.'],
+  keyPoints: <String>['First key point.', 'Second key point.'],
 );
 
 Future<void> _pumpReferenceFromHost(WidgetTester tester, Topic topic) async {
@@ -24,7 +34,7 @@ Future<void> _pumpReferenceFromHost(WidgetTester tester, Topic topic) async {
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => QuickReferenceScreen(topic: topic),
+                    builder: (_) => ReferenceScreen(topic: topic),
                   ),
                 );
               },
@@ -40,19 +50,18 @@ Future<void> _pumpReferenceFromHost(WidgetTester tester, Topic topic) async {
 }
 
 void main() {
-  testWidgets('shows summary, key points, law references and back button', (
+  testWidgets('shows only Key Points and Law References with a back button', (
     WidgetTester tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1800));
+    await tester.binding.setSurfaceSize(const Size(800, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final topic = sampleTopics.first;
 
     await _pumpReferenceFromHost(tester, topic);
 
-    expect(find.byType(QuickReferenceScreen), findsOneWidget);
+    expect(find.byType(ReferenceScreen), findsOneWidget);
     expect(find.text('Quick Reference'), findsOneWidget);
     expect(find.text(topic.title), findsOneWidget);
-    expect(find.text(topic.summary), findsOneWidget);
     expect(find.text('Key Points'), findsOneWidget);
     for (final point in topic.keyPoints) {
       expect(find.text(point), findsOneWidget);
@@ -61,27 +70,36 @@ void main() {
     for (final reference in topic.lawReferences) {
       expect(find.text(reference), findsOneWidget);
     }
-    expect(find.byType(BackButton), findsOneWidget);
 
+    // Detail-only content is not repeated in the compact reference view.
+    expect(find.text(topic.summary), findsNothing);
+    expect(find.text(topic.explanation), findsNothing);
+    expect(find.text('Explanation'), findsNothing);
+    expect(find.text('Examples'), findsNothing);
+    for (final example in topic.examples) {
+      expect(find.text(example), findsNothing);
+    }
+
+    expect(find.byType(BackButton), findsOneWidget);
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
 
-    expect(find.byType(QuickReferenceScreen), findsNothing);
+    expect(find.byType(ReferenceScreen), findsNothing);
     expect(find.text('Open Reference'), findsOneWidget);
   });
 
-  testWidgets('Back to Topic button pops the screen', (
-    WidgetTester tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(800, 1800));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    await _pumpReferenceFromHost(tester, sampleTopics.first);
+  testWidgets('shows only the available section when a topic has key points '
+      'without law references', (WidgetTester tester) async {
+    await _pumpReferenceFromHost(tester, _topicWithKeyPointsOnly);
 
-    await tester.tap(find.text('Back to Topic'));
-    await tester.pumpAndSettle();
-
-    expect(find.byType(QuickReferenceScreen), findsNothing);
-    expect(find.text('Open Reference'), findsOneWidget);
+    expect(find.text('Key Points Only'), findsOneWidget);
+    expect(find.text('Key Points'), findsOneWidget);
+    expect(find.text('First key point.'), findsOneWidget);
+    expect(find.text('Second key point.'), findsOneWidget);
+    expect(find.text('Law References'), findsNothing);
+    expect(find.text(_topicWithKeyPointsOnly.summary), findsNothing);
+    expect(find.text(_topicWithKeyPointsOnly.explanation), findsNothing);
+    expect(find.text(_topicWithKeyPointsOnly.examples.first), findsNothing);
   });
 
   testWidgets('handles topics without key points or law references', (
@@ -90,12 +108,12 @@ void main() {
     await _pumpReferenceFromHost(tester, _topicWithoutNotes);
 
     expect(find.text('Empty Topic'), findsOneWidget);
-    expect(find.text('Only a summary is available.'), findsOneWidget);
     expect(
       find.text('No quick reference notes for this topic.'),
       findsOneWidget,
     );
     expect(find.text('Key Points'), findsNothing);
     expect(find.text('Law References'), findsNothing);
+    expect(find.text(_topicWithoutNotes.summary), findsNothing);
   });
 }

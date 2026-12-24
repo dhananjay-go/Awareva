@@ -7,8 +7,8 @@ import '../models/quiz_questions.dart';
 import '../models/topic.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
-import 'quick_reference_screen.dart';
 import 'quiz_screen.dart';
+import 'reference_screen.dart';
 
 /// Full reading view for a single topic.
 ///
@@ -37,9 +37,8 @@ class TopicDetailScreen extends StatelessWidget {
   /// [MaterialPageRoute].
   final VoidCallback? onTestKnowledge;
 
-  /// Called when "Quick Reference" is tapped. When null,
-  /// [QuickReferenceScreen] for this topic is pushed with a
-  /// [MaterialPageRoute].
+  /// Called when "Quick Reference" is tapped. When null, [ReferenceScreen]
+  /// for this topic is pushed with a [MaterialPageRoute].
   final VoidCallback? onQuickReference;
 
   /// Valid quiz questions belonging to [topic].
@@ -67,9 +66,7 @@ class TopicDetailScreen extends StatelessWidget {
   void _openQuickReference(BuildContext context) {
     unawaited(
       Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => QuickReferenceScreen(topic: topic),
-        ),
+        MaterialPageRoute<void>(builder: (_) => ReferenceScreen(topic: topic)),
       ),
     );
   }

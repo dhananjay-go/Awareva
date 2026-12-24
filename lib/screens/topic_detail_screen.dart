@@ -8,6 +8,7 @@ import '../models/topic.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/progress.dart';
+import '../widgets/bookmark_star.dart';
 import '../widgets/progress_indicators.dart';
 import 'quiz_screen.dart';
 import 'reference_screen.dart';
@@ -100,9 +101,9 @@ class TopicDetailScreen extends StatelessWidget {
                 onPressed: () {
                   unawaited(appState.toggleBookmark(topic.id));
                 },
-                icon: Icon(
-                  isBookmarked ? Icons.star_rounded : Icons.star_border_rounded,
-                  color: isBookmarked ? AppColors.accent : AppColors.primary,
+                icon: BookmarkStar(
+                  isBookmarked: isBookmarked,
+                  unbookmarkedColor: AppColors.primary,
                 ),
                 tooltip: isBookmarked ? 'Remove bookmark' : 'Bookmark topic',
               ),

@@ -7,6 +7,7 @@ import 'package:awareva_app/state/app_state.dart';
 import 'package:awareva_app/theme/app_theme.dart';
 import 'package:awareva_app/utils/progress.dart';
 import 'package:awareva_app/utils/storage.dart';
+import 'package:awareva_app/widgets/bookmark_star.dart';
 import 'package:awareva_app/widgets/progress_indicators.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -46,10 +47,37 @@ final List<QuizQuestion> _allQuizzes = <QuizQuestion>[
   ..._extraQuizzes,
 ];
 
+class _RefreshStorage extends AppStorage {
+  final Set<String> bookmarks = <String>{};
+  final Map<String, int> scores = <String, int>{};
+
+  @override
+  Future<Set<String>> loadBookmarks() async => Set<String>.of(bookmarks);
+
+  @override
+  Future<Map<String, int>> loadBestScores() async =>
+      Map<String, int>.of(scores);
+
+  @override
+  Future<void> saveBookmarks(Iterable<String> ids) async {
+    bookmarks
+      ..clear()
+      ..addAll(ids);
+  }
+
+  @override
+  Future<void> saveBestScores(Map<String, int> bestScores) async {
+    scores
+      ..clear()
+      ..addAll(bestScores);
+  }
+}
+
 Widget _buildScreen(
   AppState state, {
   ValueChanged<Topic>? onTopicTap,
   List<Topic> topics = sampleTopics,
+  Future<void> Function()? onRefresh,
 }) {
   return MaterialApp(
     theme: AppTheme.light,
@@ -58,6 +86,7 @@ Widget _buildScreen(
       topics: topics,
       quizzes: _allQuizzes,
       onTopicTap: onTopicTap,
+      onRefresh: onRefresh,
     ),
   );
 }
@@ -229,7 +258,7 @@ void main() {
     expect(tapped?.id, 'workspace-safety');
   });
 
-  testWidgets('shows an empty message when there are no topics', (
+  testWidgets('shows a friendly empty state when there are no topics', (
     WidgetTester tester,
   ) async {
     final state = AppState();
@@ -238,7 +267,13 @@ void main() {
     await tester.pumpWidget(_buildScreen(state, topics: const <Topic>[]));
     await tester.pumpAndSettle();
 
-    expect(find.text('No topics available yet.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('empty-topics')), findsOneWidget);
+    expect(find.text('No topics here yet'), findsOneWidget);
+    expect(
+      find.text('Pull down to refresh, or check back soon for new topics.'),
+      findsOneWidget,
+    );
+    expect(find.byType(RefreshIndicator), findsOneWidget);
     expect(find.byType(ListView), findsNothing);
     expect(find.byType(TextField), findsNothing);
     expect(find.byType(ChoiceChip), findsNothing);
@@ -359,7 +394,12 @@ void main() {
     await tester.enterText(find.byType(TextField), 'zzzz-no-match');
     await tester.pump();
 
+    expect(find.byKey(const ValueKey('empty-search')), findsOneWidget);
     expect(find.text('No topics match your search'), findsOneWidget);
+    expect(
+      find.text('Try a different keyword or clear your search.'),
+      findsOneWidget,
+    );
     expect(find.text('Workspace Safety'), findsNothing);
     expect(find.text('Online Rights'), findsNothing);
     // Search, category chips and status filters remain available.
@@ -600,7 +640,121 @@ void main() {
     expect(find.text('Harassment & Reporting'), findsOneWidget);
   });
 
-  testWidgets('shows the empty state when a status filter has no matches', (
+  testWidgets(
+    'shows friendly empty states for bookmarked and grouped filters',
+    (WidgetTester tester) async {
+      await useTallSurface(tester);
+      final state = AppState();
+      await state.load();
+
+      await tester.pumpWidget(_buildScreen(state));
+      await tester.pumpAndSettle();
+
+      await tester.tap(_statusFilterChip('Bookmarked'));
+      await tester.pump();
+
+      expect(find.byKey(const ValueKey('empty-bookmarked')), findsOneWidget);
+      expect(find.text('No bookmarked topics yet'), findsOneWidget);
+      expect(find.text('Tap the star to save one.'), findsOneWidget);
+      expect(find.byType(TopicStatusBadge), findsNothing);
+      expect(_summaryValue('total', '6'), findsOneWidget);
+      expect(_summaryValue('bookmarked', '0'), findsOneWidget);
+      expect(find.byType(RefreshIndicator), findsOneWidget);
+      // Filter chips stay usable so the user can switch back.
+      expect(_statusFilterChip('All'), findsOneWidget);
+      expect(_categoryFilterChip('All'), findsOneWidget);
+
+      await tester.tap(_statusFilterChip('In Progress'));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('empty-in-progress')), findsOneWidget);
+      expect(find.text('No topics here yet'), findsOneWidget);
+      expect(
+        find.text('Partially complete a quiz and it will show up here.'),
+        findsOneWidget,
+      );
+
+      await tester.tap(_statusFilterChip('Completed'));
+      await tester.pump();
+      expect(find.byKey(const ValueKey('empty-completed')), findsOneWidget);
+      expect(find.text('No topics here yet'), findsOneWidget);
+      expect(find.text('Ace a quiz and it will show up here.'), findsOneWidget);
+
+      await tester.tap(_statusFilterChip('All'));
+      await tester.pump();
+      expect(find.byType(TopicStatusBadge), findsNWidgets(6));
+      expect(find.byKey(const ValueKey('empty-completed')), findsNothing);
+    },
+  );
+
+  testWidgets('pull-to-refresh calls onRefresh from the list and empty state', (
+    WidgetTester tester,
+  ) async {
+    await useTallSurface(tester);
+    final state = AppState();
+    await state.load();
+    var refreshCount = 0;
+    Future<void> onRefresh() async {
+      refreshCount++;
+    }
+
+    await tester.pumpWidget(_buildScreen(state, onRefresh: onRefresh));
+    await tester.pumpAndSettle();
+    expect(find.byType(RefreshIndicator), findsOneWidget);
+
+    await tester.fling(
+      find.byKey(const ValueKey('topic-list')),
+      const Offset(0, 320),
+      1200,
+    );
+    await tester.pumpAndSettle();
+    expect(refreshCount, 1);
+
+    // The empty state is scrollable too, so refresh works with no topics.
+    await tester.pumpWidget(
+      _buildScreen(state, topics: const <Topic>[], onRefresh: onRefresh),
+    );
+    await tester.pumpAndSettle();
+    await tester.fling(
+      find.byKey(const ValueKey('empty-topics')),
+      const Offset(0, 320),
+      1200,
+    );
+    await tester.pumpAndSettle();
+    expect(refreshCount, 2);
+  });
+
+  testWidgets('pull-to-refresh reloads bookmarks and scores by default', (
+    WidgetTester tester,
+  ) async {
+    await useTallSurface(tester);
+    final storage = _RefreshStorage();
+    final state = AppState(storage: storage);
+    await state.load();
+
+    await tester.pumpWidget(_buildScreen(state));
+    await tester.pumpAndSettle();
+    expect(_summaryValue('bookmarked', '0'), findsOneWidget);
+    expect(_summaryValue('in-progress', '0'), findsOneWidget);
+    expect(find.byIcon(Icons.star_rounded), findsNothing);
+
+    storage.bookmarks.add('traffic-rules');
+    storage.scores['workspace-safety'] = 1;
+
+    await tester.fling(
+      find.byKey(const ValueKey('topic-list')),
+      const Offset(0, 320),
+      1200,
+    );
+    await tester.pumpAndSettle();
+
+    expect(_summaryValue('bookmarked', '1'), findsOneWidget);
+    expect(_summaryValue('in-progress', '1'), findsOneWidget);
+    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    expect(_statusBadge(topicStatusInProgress), findsOneWidget);
+    expect(find.text('0 of 6 topics completed'), findsOneWidget);
+  });
+
+  testWidgets('animates bookmark star and completion status transitions', (
     WidgetTester tester,
   ) async {
     await useTallSurface(tester);
@@ -610,15 +764,52 @@ void main() {
     await tester.pumpWidget(_buildScreen(state));
     await tester.pumpAndSettle();
 
-    await tester.tap(_statusFilterChip('Bookmarked'));
-    await tester.pump();
+    expect(find.byType(BookmarkStar), findsNWidgets(6));
+    expect(
+      find.descendant(
+        of: find.byType(TopicStatusBadge).first,
+        matching: find.byType(AnimatedContainer),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(TopicStatusBadge).first,
+        matching: find.byType(AnimatedSwitcher),
+      ),
+      findsOneWidget,
+    );
 
-    expect(find.text('No topics match your search'), findsOneWidget);
-    expect(find.byType(TopicStatusBadge), findsNothing);
-    expect(_summaryValue('total', '6'), findsOneWidget);
-    expect(_summaryValue('bookmarked', '0'), findsOneWidget);
-    // Filter chips stay usable so the user can switch back.
-    expect(_statusFilterChip('All'), findsOneWidget);
-    expect(_categoryFilterChip('All'), findsOneWidget);
+    // Star swap keeps the outgoing outline star during the transition.
+    final consumerCard = find.ancestor(
+      of: find.text('Consumer Protection'),
+      matching: find.byType(Card),
+    );
+    final bookmarkButton = find.descendant(
+      of: consumerCard,
+      matching: find.byTooltip('Bookmark topic'),
+    );
+    await tester.tap(bookmarkButton);
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.star_border_rounded), findsNWidgets(6));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.star_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.star_border_rounded), findsNWidgets(5));
+
+    // Completion change swaps the badge icon smoothly and animates colours.
+    await state.setBestScore('consumer-protection', 1);
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(
+      find.descendant(
+        of: find.byType(TopicStatusBadge),
+        matching: find.byIcon(Icons.check_circle_rounded),
+      ),
+      findsOneWidget,
+    );
+    expect(_statusBadge(topicStatusCompleted), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(_statusBadge(topicStatusCompleted), findsOneWidget);
+    expect(_summaryValue('completed', '1'), findsOneWidget);
   });
 }

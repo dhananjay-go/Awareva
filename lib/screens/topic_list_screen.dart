@@ -9,6 +9,7 @@ import '../models/topic.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/progress.dart';
+import '../widgets/bookmark_star.dart';
 import '../widgets/progress_indicators.dart';
 
 /// Browsable list of learning topics with search, category filters, bookmarks
@@ -24,6 +25,7 @@ class TopicListScreen extends StatefulWidget {
     this.topics = sampleTopics,
     this.quizzes = sampleQuizQuestions,
     this.onTopicTap,
+    this.onRefresh,
   });
 
   final AppState appState;
@@ -32,6 +34,10 @@ class TopicListScreen extends StatefulWidget {
 
   /// Called when a topic card is tapped. When null, cards are not tappable.
   final ValueChanged<Topic>? onTopicTap;
+
+  /// Called when the user pulls down to refresh. When null, [appState] is
+  /// reloaded from storage.
+  final Future<void> Function()? onRefresh;
 
   @override
   State<TopicListScreen> createState() => _TopicListScreenState();
@@ -156,6 +162,17 @@ class _TopicListScreenState extends State<TopicListScreen> {
     });
   }
 
+  Future<void> _refresh() async {
+    final onRefresh = widget.onRefresh;
+    if (onRefresh != null) {
+      await onRefresh();
+    } else {
+      await widget.appState.load();
+    }
+    if (!mounted) return;
+    setState(() {});
+  }
+
   int _compareByTitle(Topic a, Topic b) {
     final byTitle = a.title.toLowerCase().compareTo(b.title.toLowerCase());
     return byTitle != 0 ? byTitle : a.id.compareTo(b.id);
@@ -258,36 +275,91 @@ class _TopicListScreenState extends State<TopicListScreen> {
     );
   }
 
-  Widget _buildEmptySearchState(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: AppSpacing.pagePadding,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.search_off_rounded,
-              size: 44,
-              color: AppColors.textSecondary,
-            ),
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'No topics match your search',
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(color: AppColors.textSecondary),
-            ),
-          ],
+  _EmptyStateData _emptyStateData() {
+    if (_query.trim().isNotEmpty) {
+      return const _EmptyStateData(
+        keyName: 'search',
+        icon: Icons.search_off_rounded,
+        title: 'No topics match your search',
+        message: 'Try a different keyword or clear your search.',
+      );
+    }
+
+    switch (_selectedFilter) {
+      case _TopicFilter.bookmarked:
+        return const _EmptyStateData(
+          keyName: 'bookmarked',
+          icon: Icons.bookmark_border_rounded,
+          title: 'No bookmarked topics yet',
+          message: 'Tap the star to save one.',
+        );
+      case _TopicFilter.inProgress:
+        return const _EmptyStateData(
+          keyName: 'in-progress',
+          icon: Icons.hourglass_empty_rounded,
+          title: 'No topics here yet',
+          message: 'Partially complete a quiz and it will show up here.',
+        );
+      case _TopicFilter.completed:
+        return const _EmptyStateData(
+          keyName: 'completed',
+          icon: Icons.task_alt_rounded,
+          title: 'No topics here yet',
+          message: 'Ace a quiz and it will show up here.',
+        );
+      case _TopicFilter.all:
+        return const _EmptyStateData(
+          keyName: 'all',
+          icon: Icons.menu_book_rounded,
+          title: 'No topics here yet',
+          message: 'Try another category or pull down to refresh.',
+        );
+    }
+  }
+
+  Widget _buildScrollableEmptyState({
+    required String keyName,
+    required IconData icon,
+    required String title,
+    required String message,
+  }) {
+    return CustomScrollView(
+      key: ValueKey<String>('empty-$keyName'),
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: _EmptyState(icon: icon, title: title, message: message),
         ),
-      ),
+      ],
     );
   }
 
-  Widget _buildTopicList(BuildContext context, List<Topic> topics) {
-    if (topics.isEmpty) return _buildEmptySearchState(context);
+  Widget _buildRefreshIndicator(Widget child) {
+    return RefreshIndicator(
+      key: const ValueKey('topic-list-refresh'),
+      onRefresh: _refresh,
+      color: AppColors.primary,
+      backgroundColor: AppColors.surface,
+      child: child,
+    );
+  }
+
+  Widget _buildTopicList(List<Topic> topics) {
+    if (topics.isEmpty) {
+      final data = _emptyStateData();
+      return _buildScrollableEmptyState(
+        keyName: data.keyName,
+        icon: data.icon,
+        title: data.title,
+        message: data.message,
+      );
+    }
 
     final groups = _groupTopics(topics);
     return ListView(
+      key: const ValueKey('topic-list'),
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.xl,
         0,
@@ -316,10 +388,12 @@ class _TopicListScreenState extends State<TopicListScreen> {
       body: SafeArea(
         top: false,
         child: widget.topics.isEmpty
-            ? Center(
-                child: Text(
-                  'No topics available yet.',
-                  style: Theme.of(context).textTheme.bodyMedium,
+            ? _buildRefreshIndicator(
+                _buildScrollableEmptyState(
+                  keyName: 'topics',
+                  icon: Icons.menu_book_rounded,
+                  title: 'No topics here yet',
+                  message: 'Pull down to refresh, or check back soon for new topics.',
                 ),
               )
             : AnimatedBuilder(
@@ -365,7 +439,9 @@ class _TopicListScreenState extends State<TopicListScreen> {
                       const SizedBox(height: AppSpacing.md),
                       _buildCategoryFilters(),
                       const SizedBox(height: AppSpacing.md),
-                      Expanded(child: _buildTopicList(context, topics)),
+                      Expanded(
+                        child: _buildRefreshIndicator(_buildTopicList(topics)),
+                      ),
                     ],
                   );
                 },
@@ -387,6 +463,77 @@ class _TopicSummary {
   final int bookmarked;
   final int inProgress;
   final int completed;
+}
+
+class _EmptyStateData {
+  const _EmptyStateData({
+    required this.keyName,
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
+  final String keyName;
+  final IconData icon;
+  final String title;
+  final String message;
+}
+
+class _EmptyState extends StatelessWidget {
+  const _EmptyState({
+    required this.icon,
+    required this.title,
+    required this.message,
+  });
+
+  final IconData icon;
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceMuted,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Icon(icon, size: 34, color: AppColors.primary),
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: textTheme.titleLarge?.copyWith(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _SummaryRow extends StatelessWidget {
@@ -440,16 +587,26 @@ class _SummaryRow extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.sm),
-          ClipRRect(
-            borderRadius: AppRadius.pillAll,
-            child: LinearProgressIndicator(
-              value: summary.total == 0 ? 0 : summary.completed / summary.total,
-              minHeight: 6,
-              backgroundColor: AppColors.surfaceMuted,
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                AppColors.statusGreen,
-              ),
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(
+              begin: 0,
+              end: summary.total == 0 ? 0 : summary.completed / summary.total,
             ),
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
+            builder: (context, value, _) {
+              return ClipRRect(
+                borderRadius: AppRadius.pillAll,
+                child: LinearProgressIndicator(
+                  value: value,
+                  minHeight: 6,
+                  backgroundColor: AppColors.surfaceMuted,
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    AppColors.statusGreen,
+                  ),
+                ),
+              );
+            },
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
@@ -646,14 +803,7 @@ class _TopicCard extends StatelessWidget {
                   IconButton(
                     isSelected: isBookmarked,
                     onPressed: onToggleBookmark,
-                    icon: Icon(
-                      isBookmarked
-                          ? Icons.star_rounded
-                          : Icons.star_border_rounded,
-                      color: isBookmarked
-                          ? AppColors.accent
-                          : AppColors.textSecondary,
-                    ),
+                    icon: BookmarkStar(isBookmarked: isBookmarked),
                     tooltip: isBookmarked
                         ? 'Remove bookmark'
                         : 'Bookmark topic',

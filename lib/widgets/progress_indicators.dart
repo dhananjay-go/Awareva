@@ -30,7 +30,9 @@ class TopicStatusBadge extends StatelessWidget {
       icon = Icons.help_outline_rounded;
     }
 
-    return Container(
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,
         vertical: AppSpacing.xs + 2,
@@ -43,7 +45,23 @@ class TopicStatusBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: foreground),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            switchInCurve: Curves.easeOutBack,
+            switchOutCurve: Curves.easeInCubic,
+            transitionBuilder: (child, animation) {
+              return ScaleTransition(
+                scale: animation,
+                child: FadeTransition(opacity: animation, child: child),
+              );
+            },
+            child: Icon(
+              icon,
+              key: ValueKey<String>(status),
+              size: 16,
+              color: foreground,
+            ),
+          ),
           const SizedBox(width: AppSpacing.xs + 2),
           Text(
             status,

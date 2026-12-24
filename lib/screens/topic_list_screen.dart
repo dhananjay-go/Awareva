@@ -37,12 +37,26 @@ class TopicListScreen extends StatefulWidget {
   State<TopicListScreen> createState() => _TopicListScreenState();
 }
 
+/// Quick filters for the topic list.
+enum _TopicFilter {
+  all('All', 'all'),
+  bookmarked('Bookmarked', 'bookmarked'),
+  inProgress('In Progress', 'in-progress'),
+  completed('Completed', 'completed');
+
+  const _TopicFilter(this.label, this.keyName);
+
+  final String label;
+  final String keyName;
+}
+
 class _TopicListScreenState extends State<TopicListScreen> {
   static const String _allCategory = 'All';
 
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
   String _selectedCategory = _allCategory;
+  _TopicFilter _selectedFilter = _TopicFilter.all;
 
   @override
   void dispose() {
@@ -60,10 +74,26 @@ class _TopicListScreenState extends State<TopicListScreen> {
     return categories;
   }
 
+  bool _matchesFilter(Topic topic) {
+    switch (_selectedFilter) {
+      case _TopicFilter.all:
+        return true;
+      case _TopicFilter.bookmarked:
+        return widget.appState.isBookmarked(topic.id);
+      case _TopicFilter.inProgress:
+        return getTopicStatus(topic.id, widget.appState, widget.quizzes) ==
+            topicStatusInProgress;
+      case _TopicFilter.completed:
+        return getTopicStatus(topic.id, widget.appState, widget.quizzes) ==
+            topicStatusCompleted;
+    }
+  }
+
   List<Topic> get _filteredTopics {
     final query = _query.trim().toLowerCase();
     return widget.topics
         .where((topic) {
+          if (!_matchesFilter(topic)) return false;
           if (_selectedCategory != _allCategory &&
               topic.category != _selectedCategory) {
             return false;
@@ -74,6 +104,29 @@ class _TopicListScreenState extends State<TopicListScreen> {
               topic.category.toLowerCase().contains(query);
         })
         .toList(growable: false);
+  }
+
+  _TopicSummary _summarize(List<Topic> topics) {
+    var bookmarked = 0;
+    var inProgress = 0;
+    var completed = 0;
+
+    for (final topic in topics) {
+      if (widget.appState.isBookmarked(topic.id)) bookmarked++;
+      final status = getTopicStatus(topic.id, widget.appState, widget.quizzes);
+      if (status == topicStatusInProgress) {
+        inProgress++;
+      } else if (status == topicStatusCompleted) {
+        completed++;
+      }
+    }
+
+    return _TopicSummary(
+      total: topics.length,
+      bookmarked: bookmarked,
+      inProgress: inProgress,
+      completed: completed,
+    );
   }
 
   void _onSearchChanged(String value) {
@@ -93,6 +146,13 @@ class _TopicListScreenState extends State<TopicListScreen> {
     if (_selectedCategory == category) return;
     setState(() {
       _selectedCategory = category;
+    });
+  }
+
+  void _selectFilter(_TopicFilter filter) {
+    if (_selectedFilter == filter) return;
+    setState(() {
+      _selectedFilter = filter;
     });
   }
 
@@ -153,6 +213,102 @@ class _TopicListScreenState extends State<TopicListScreen> {
     );
   }
 
+  Widget _buildStatusFilters() {
+    return SingleChildScrollView(
+      key: const ValueKey('status-filter-row'),
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+      child: Row(
+        children: [
+          for (final filter in _TopicFilter.values) ...[
+            if (filter != _TopicFilter.values.first)
+              const SizedBox(width: AppSpacing.sm),
+            _FilterChip(
+              key: ValueKey('status-filter-${filter.keyName}'),
+              label: filter.label,
+              selected: _selectedFilter == filter,
+              onSelected: () => _selectFilter(filter),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryFilters() {
+    final categories = _categories;
+    return SingleChildScrollView(
+      key: const ValueKey('category-filter-row'),
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+      child: Row(
+        children: [
+          for (final category in categories) ...[
+            if (category != categories.first)
+              const SizedBox(width: AppSpacing.sm),
+            _FilterChip(
+              key: ValueKey('category-filter-$category'),
+              label: category,
+              selected: _selectedCategory == category,
+              onSelected: () => _selectCategory(category),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptySearchState(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: AppSpacing.pagePadding,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.search_off_rounded,
+              size: 44,
+              color: AppColors.textSecondary,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              'No topics match your search',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(color: AppColors.textSecondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopicList(BuildContext context, List<Topic> topics) {
+    if (topics.isEmpty) return _buildEmptySearchState(context);
+
+    final groups = _groupTopics(topics);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xl,
+        0,
+        AppSpacing.xl,
+        AppSpacing.xxl,
+      ),
+      children: [
+        for (var i = 0; i < groups.length; i++) ...[
+          if (i > 0) const SizedBox(height: AppSpacing.xl),
+          _SectionHeader(
+            key: ValueKey('section-${groups[i].title}'),
+            title: groups[i].title,
+            count: groups[i].topics.length,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          for (final topic in groups[i].topics) _buildTopicCard(topic),
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -166,114 +322,183 @@ class _TopicListScreenState extends State<TopicListScreen> {
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
               )
-            : Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.xl,
-                      AppSpacing.sm,
-                      AppSpacing.xl,
-                      0,
-                    ),
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: _onSearchChanged,
-                      textInputAction: TextInputAction.search,
-                      decoration: InputDecoration(
-                        hintText: 'Search by title, summary or category',
-                        prefixIcon: const Icon(Icons.search_rounded),
-                        suffixIcon: _query.isEmpty
-                            ? null
-                            : IconButton(
-                                onPressed: _clearSearch,
-                                tooltip: 'Clear search',
-                                icon: const Icon(Icons.close_rounded),
-                              ),
+            : AnimatedBuilder(
+                animation: widget.appState,
+                builder: (context, _) {
+                  final summary = _summarize(widget.topics);
+                  final topics = _filteredTopics;
+                  return Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.xl,
+                          AppSpacing.sm,
+                          AppSpacing.xl,
+                          0,
+                        ),
+                        child: _SummaryRow(summary: summary),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.xl,
-                    ),
-                    child: Row(
-                      children: [
-                        for (final category in _categories) ...[
-                          if (category != _categories.first)
-                            const SizedBox(width: AppSpacing.sm),
-                          _CategoryFilterChip(
-                            label: category,
-                            selected: _selectedCategory == category,
-                            onSelected: () => _selectCategory(category),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Expanded(
-                    child: AnimatedBuilder(
-                      animation: widget.appState,
-                      builder: (context, _) {
-                        final topics = _filteredTopics;
-                        if (topics.isEmpty) {
-                          return Center(
-                            child: Padding(
-                              padding: AppSpacing.pagePadding,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.search_off_rounded,
-                                    size: 44,
-                                    color: AppColors.textSecondary,
+                      const SizedBox(height: AppSpacing.md),
+                      _buildStatusFilters(),
+                      const SizedBox(height: AppSpacing.md),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.xl,
+                        ),
+                        child: TextField(
+                          controller: _searchController,
+                          onChanged: _onSearchChanged,
+                          textInputAction: TextInputAction.search,
+                          decoration: InputDecoration(
+                            hintText: 'Search by title, summary or category',
+                            prefixIcon: const Icon(Icons.search_rounded),
+                            suffixIcon: _query.isEmpty
+                                ? null
+                                : IconButton(
+                                    onPressed: _clearSearch,
+                                    tooltip: 'Clear search',
+                                    icon: const Icon(Icons.close_rounded),
                                   ),
-                                  const SizedBox(height: AppSpacing.md),
-                                  Text(
-                                    'No topics match your search',
-                                    textAlign: TextAlign.center,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium
-                                        ?.copyWith(
-                                          color: AppColors.textSecondary,
-                                        ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                        }
-
-                        final groups = _groupTopics(topics);
-                        return ListView(
-                          padding: const EdgeInsets.fromLTRB(
-                            AppSpacing.xl,
-                            0,
-                            AppSpacing.xl,
-                            AppSpacing.xxl,
                           ),
-                          children: [
-                            for (var i = 0; i < groups.length; i++) ...[
-                              if (i > 0) const SizedBox(height: AppSpacing.xl),
-                              _SectionHeader(
-                                title: groups[i].title,
-                                count: groups[i].topics.length,
-                              ),
-                              const SizedBox(height: AppSpacing.md),
-                              for (final topic in groups[i].topics)
-                                _buildTopicCard(topic),
-                            ],
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      _buildCategoryFilters(),
+                      const SizedBox(height: AppSpacing.md),
+                      Expanded(child: _buildTopicList(context, topics)),
+                    ],
+                  );
+                },
               ),
       ),
+    );
+  }
+}
+
+class _TopicSummary {
+  const _TopicSummary({
+    required this.total,
+    required this.bookmarked,
+    required this.inProgress,
+    required this.completed,
+  });
+
+  final int total;
+  final int bookmarked;
+  final int inProgress;
+  final int completed;
+}
+
+class _SummaryRow extends StatelessWidget {
+  const _SummaryRow({required this.summary});
+
+  final _TopicSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.card,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _SummaryStat(
+                  key: const ValueKey('summary-total'),
+                  label: 'Total',
+                  value: summary.total,
+                ),
+              ),
+              Expanded(
+                child: _SummaryStat(
+                  key: const ValueKey('summary-bookmarked'),
+                  label: 'Bookmarked',
+                  value: summary.bookmarked,
+                ),
+              ),
+              Expanded(
+                child: _SummaryStat(
+                  key: const ValueKey('summary-in-progress'),
+                  label: 'In Progress',
+                  value: summary.inProgress,
+                ),
+              ),
+              Expanded(
+                child: _SummaryStat(
+                  key: const ValueKey('summary-completed'),
+                  label: 'Completed',
+                  value: summary.completed,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ClipRRect(
+            borderRadius: AppRadius.pillAll,
+            child: LinearProgressIndicator(
+              value: summary.total == 0 ? 0 : summary.completed / summary.total,
+              minHeight: 6,
+              backgroundColor: AppColors.surfaceMuted,
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                AppColors.statusGreen,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            '${summary.completed} of ${summary.total} topics completed',
+            key: const ValueKey('summary-progress-text'),
+            style: textTheme.labelMedium?.copyWith(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryStat extends StatelessWidget {
+  const _SummaryStat({super.key, required this.label, required this.value});
+
+  final String label;
+  final int value;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '$value',
+          style: textTheme.titleLarge?.copyWith(
+            color: AppColors.primary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 2),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            label,
+            maxLines: 1,
+            style: textTheme.labelSmall?.copyWith(
+              color: AppColors.textSecondary,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -286,7 +511,7 @@ class _TopicGroup {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, required this.count});
+  const _SectionHeader({super.key, required this.title, required this.count});
 
   final String title;
   final int count;
@@ -340,8 +565,9 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-class _CategoryFilterChip extends StatelessWidget {
-  const _CategoryFilterChip({
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    super.key,
     required this.label,
     required this.selected,
     required this.onSelected,

@@ -62,6 +62,31 @@ Widget _buildScreen(
   );
 }
 
+Finder _summaryValue(String stat, String value) => find.descendant(
+  of: find.byKey(ValueKey('summary-$stat')),
+  matching: find.text(value),
+);
+
+Finder _statusFilterChip(String label) => find.descendant(
+  of: find.byKey(const ValueKey('status-filter-row')),
+  matching: find.widgetWithText(ChoiceChip, label),
+);
+
+Finder _categoryFilterChip(String label) => find.descendant(
+  of: find.byKey(const ValueKey('category-filter-row')),
+  matching: find.widgetWithText(ChoiceChip, label),
+);
+
+Finder _section(String title) => find.byKey(ValueKey('section-$title'));
+
+Finder _sectionCount(String title, String count) =>
+    find.descendant(of: _section(title), matching: find.text(count));
+
+Finder _statusBadge(String text) => find.descendant(
+  of: find.byType(TopicStatusBadge),
+  matching: find.text(text),
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -109,15 +134,10 @@ void main() {
     await tester.pumpWidget(_buildScreen(state));
     await tester.pumpAndSettle();
 
-    Finder statusBadge(String text) => find.descendant(
-      of: find.byType(TopicStatusBadge),
-      matching: find.text(text),
-    );
-
-    expect(statusBadge(topicStatusCompleted), findsOneWidget);
-    expect(statusBadge(topicStatusInProgress), findsOneWidget);
-    expect(statusBadge(topicStatusNotStarted), findsNWidgets(3));
-    expect(statusBadge(topicStatusNoQuiz), findsOneWidget);
+    expect(_statusBadge(topicStatusCompleted), findsOneWidget);
+    expect(_statusBadge(topicStatusInProgress), findsOneWidget);
+    expect(_statusBadge(topicStatusNotStarted), findsNWidgets(3));
+    expect(_statusBadge(topicStatusNoQuiz), findsOneWidget);
     expect(find.byIcon(Icons.check_circle_rounded), findsOneWidget);
     expect(find.byIcon(Icons.timelapse_rounded), findsOneWidget);
 
@@ -235,7 +255,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(TextField), findsOneWidget);
-    expect(find.byType(ChoiceChip), findsNWidgets(7));
+    expect(find.byType(ChoiceChip), findsNWidgets(11));
 
     // Title match, mixed case.
     await tester.enterText(find.byType(TextField), 'tRaFfIc');
@@ -281,9 +301,9 @@ void main() {
     await tester.pumpWidget(_buildScreen(state));
     await tester.pumpAndSettle();
 
-    final allChip = find.widgetWithText(ChoiceChip, 'All');
-    final digitalChip = find.widgetWithText(ChoiceChip, 'Digital & Privacy');
-    final roadChip = find.widgetWithText(ChoiceChip, 'Road Safety');
+    final allChip = _categoryFilterChip('All');
+    final digitalChip = _categoryFilterChip('Digital & Privacy');
+    final roadChip = _categoryFilterChip('Road Safety');
     expect(allChip, findsOneWidget);
     expect(digitalChip, findsOneWidget);
     expect(roadChip, findsOneWidget);
@@ -342,9 +362,9 @@ void main() {
     expect(find.text('No topics match your search'), findsOneWidget);
     expect(find.text('Workspace Safety'), findsNothing);
     expect(find.text('Online Rights'), findsNothing);
-    // Search and category chips remain available.
+    // Search, category chips and status filters remain available.
     expect(find.byType(TextField), findsOneWidget);
-    expect(find.byType(ChoiceChip), findsNWidgets(7));
+    expect(find.byType(ChoiceChip), findsNWidgets(11));
 
     await tester.tap(find.byTooltip('Clear search'));
     await tester.pump();
@@ -372,23 +392,26 @@ void main() {
 
     // Three non-empty sections, each with a count of 2.
     expect(find.text('Continue Learning'), findsOneWidget);
-    expect(find.text('2'), findsNWidgets(3));
+    expect(_sectionCount('Continue Learning', '2'), findsOneWidget);
+    expect(_sectionCount('Not Started', '2'), findsOneWidget);
+    expect(_sectionCount('Completed', '2'), findsOneWidget);
 
     // Continue Learning: two In Progress badges.
-    expect(find.text(topicStatusInProgress), findsNWidgets(2));
-    // Not Started: section header + Right to Information badge. Harassment &
+    expect(_statusBadge(topicStatusInProgress), findsNWidgets(2));
+    // Not Started: one Not Started badge (Right to Information). Harassment &
     // Reporting has no quiz and is placed in this section too.
-    expect(find.text(topicStatusNotStarted), findsNWidgets(2));
-    expect(find.text(topicStatusNoQuiz), findsOneWidget);
-    // Completed: section header + two badges.
-    expect(find.text(topicStatusCompleted), findsNWidgets(3));
+    expect(_statusBadge(topicStatusNotStarted), findsOneWidget);
+    expect(_statusBadge(topicStatusNoQuiz), findsOneWidget);
+    // Completed: two badges.
+    expect(_statusBadge(topicStatusCompleted), findsNWidgets(2));
 
     double topOf(String text) => tester.getTopLeft(find.text(text).first).dy;
+    double topOfSection(String title) => tester.getTopLeft(_section(title)).dy;
 
     // Section order: Continue Learning -> Not Started -> Completed.
-    expect(topOf('Continue Learning'), lessThan(topOf('Online Rights')));
-    expect(topOf('Workspace Safety'), lessThan(topOf('Not Started')));
-    expect(topOf('Right to Information'), lessThan(topOf('Completed')));
+    expect(topOfSection('Continue Learning'), lessThan(topOf('Online Rights')));
+    expect(topOf('Workspace Safety'), lessThan(topOfSection('Not Started')));
+    expect(topOf('Right to Information'), lessThan(topOfSection('Completed')));
 
     // Alphabetical order inside each section.
     expect(topOf('Online Rights'), lessThan(topOf('Workspace Safety')));
@@ -409,18 +432,193 @@ void main() {
     await tester.pumpAndSettle();
 
     // With no quiz attempts, only the Not Started section is shown.
-    expect(find.text('Continue Learning'), findsNothing);
-    expect(find.text('Completed'), findsNothing);
-    expect(find.text(topicStatusNotStarted), findsNWidgets(6));
-    expect(find.text(topicStatusNoQuiz), findsOneWidget);
-    expect(find.text('6'), findsOneWidget);
+    expect(_section('Continue Learning'), findsNothing);
+    expect(_section('Completed'), findsNothing);
+    expect(_section('Not Started'), findsOneWidget);
+    expect(_statusBadge(topicStatusNotStarted), findsNWidgets(5));
+    expect(_statusBadge(topicStatusNoQuiz), findsOneWidget);
+    expect(_sectionCount('Not Started', '6'), findsOneWidget);
 
     // Sections with no matching topics after a search stay hidden.
     await tester.enterText(find.byType(TextField), 'traffic');
     await tester.pump();
-    expect(find.text('Not Started'), findsNWidgets(2));
-    expect(find.text('Continue Learning'), findsNothing);
-    expect(find.text('Completed'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(_section('Not Started'), findsOneWidget);
+    expect(_statusBadge(topicStatusNotStarted), findsOneWidget);
+    expect(_section('Continue Learning'), findsNothing);
+    expect(_section('Completed'), findsNothing);
+    expect(_sectionCount('Not Started', '1'), findsOneWidget);
+  });
+
+  testWidgets('shows summary counts and completion progress dynamically', (
+    WidgetTester tester,
+  ) async {
+    await useTallSurface(tester);
+    final state = AppState();
+    await state.load();
+
+    await tester.pumpWidget(_buildScreen(state));
+    await tester.pumpAndSettle();
+
+    // Nothing has been started or bookmarked yet.
+    expect(_summaryValue('total', '6'), findsOneWidget);
+    expect(_summaryValue('bookmarked', '0'), findsOneWidget);
+    expect(_summaryValue('in-progress', '0'), findsOneWidget);
+    expect(_summaryValue('completed', '0'), findsOneWidget);
+    expect(find.text('0 of 6 topics completed'), findsOneWidget);
+    // The summary sits above the list.
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('summary-total'))).dy,
+      lessThan(tester.getTopLeft(_section('Not Started')).dy),
+    );
+
+    // A bookmark and quiz results update the counts reactively.
+    await state.toggleBookmark('traffic-rules');
+    await state.setBestScore('workspace-safety', 1); // 1/3 -> In Progress
+    await state.setBestScore('consumer-protection', 1); // 1/1 -> Completed
+    await tester.pump();
+
+    expect(_summaryValue('total', '6'), findsOneWidget);
+    expect(_summaryValue('bookmarked', '1'), findsOneWidget);
+    expect(_summaryValue('in-progress', '1'), findsOneWidget);
+    expect(_summaryValue('completed', '1'), findsOneWidget);
+    expect(find.text('1 of 6 topics completed'), findsOneWidget);
+
+    // Improving a score moves a topic from In Progress to Completed.
+    await state.setBestScore('online-rights', 1); // 1/2 -> In Progress
+    await tester.pump();
+    expect(_summaryValue('in-progress', '2'), findsOneWidget);
+    expect(_summaryValue('completed', '1'), findsOneWidget);
+
+    await state.setBestScore('online-rights', 2); // 2/2 -> Completed
+    await tester.pump();
+    expect(_summaryValue('in-progress', '1'), findsOneWidget);
+    expect(_summaryValue('completed', '2'), findsOneWidget);
+    expect(find.text('2 of 6 topics completed'), findsOneWidget);
+
+    // Toggling a bookmark from a card updates the summary too.
+    await tester.tap(find.byTooltip('Bookmark topic').first);
+    await tester.pumpAndSettle();
+    expect(_summaryValue('bookmarked', '2'), findsOneWidget);
+    expect(state.bookmarkedTopicIds, hasLength(2));
+  });
+
+  testWidgets('status filter chips filter the displayed topics and combine '
+      'with search and category filters', (WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 2600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final state = AppState();
+    await state.load();
+    await state.setBestScore('workspace-safety', 1); // 1/3 -> In Progress
+    await state.setBestScore('consumer-protection', 1); // 1/1 -> Completed
+    await state.setBestScore('traffic-rules', 1); // 1/1 -> Completed
+    await state.toggleBookmark('online-rights');
+    await state.toggleBookmark('consumer-protection');
+
+    await tester.pumpWidget(_buildScreen(state));
+    await tester.pumpAndSettle();
+
+    final allFilter = _statusFilterChip('All');
+    final bookmarkedFilter = _statusFilterChip('Bookmarked');
+    final inProgressFilter = _statusFilterChip('In Progress');
+    final completedFilter = _statusFilterChip('Completed');
+
+    expect(allFilter, findsOneWidget);
+    expect(bookmarkedFilter, findsOneWidget);
+    expect(inProgressFilter, findsOneWidget);
+    expect(completedFilter, findsOneWidget);
+    expect(find.byType(TopicStatusBadge), findsNWidgets(6));
+    expect(tester.widget<ChoiceChip>(allFilter).selected, isTrue);
+
+    // Bookmarked shows bookmarked topics across status sections.
+    await tester.tap(bookmarkedFilter);
+    await tester.pump();
+    expect(tester.widget<ChoiceChip>(bookmarkedFilter).selected, isTrue);
+    expect(tester.widget<ChoiceChip>(allFilter).selected, isFalse);
+    expect(find.byType(TopicStatusBadge), findsNWidgets(2));
+    expect(find.text('Online Rights'), findsOneWidget);
+    expect(find.text('Consumer Protection'), findsOneWidget);
+    expect(find.text('Workspace Safety'), findsNothing);
+    expect(_section('Continue Learning'), findsNothing);
+    expect(_section('Not Started'), findsOneWidget);
+    expect(_section('Completed'), findsOneWidget);
+
+    // In Progress shows only partially completed topics.
+    await tester.tap(inProgressFilter);
+    await tester.pump();
+    expect(tester.widget<ChoiceChip>(inProgressFilter).selected, isTrue);
+    expect(find.byType(TopicStatusBadge), findsOneWidget);
+    expect(find.text('Workspace Safety'), findsOneWidget);
+    expect(find.text('Online Rights'), findsNothing);
+    expect(_section('Continue Learning'), findsOneWidget);
+    expect(_section('Not Started'), findsNothing);
+    expect(_section('Completed'), findsNothing);
+
+    // Completed shows only fully completed topics; summary counts remain
+    // overall totals.
+    await tester.tap(completedFilter);
+    await tester.pump();
+    expect(find.byType(TopicStatusBadge), findsNWidgets(2));
+    expect(find.text('Consumer Protection'), findsOneWidget);
+    expect(find.text('Traffic Rules'), findsOneWidget);
+    expect(find.text('Workspace Safety'), findsNothing);
+    expect(_section('Completed'), findsOneWidget);
+    expect(_section('Continue Learning'), findsNothing);
+    expect(_section('Not Started'), findsNothing);
+    expect(_summaryValue('total', '6'), findsOneWidget);
+    expect(_summaryValue('bookmarked', '2'), findsOneWidget);
+    expect(_summaryValue('in-progress', '1'), findsOneWidget);
+    expect(_summaryValue('completed', '2'), findsOneWidget);
+    expect(find.text('2 of 6 topics completed'), findsOneWidget);
+
+    // Status, category and search filters combine.
+    await tester.tap(_categoryFilterChip('Road Safety'));
+    await tester.pump();
+    expect(find.byType(TopicStatusBadge), findsOneWidget);
+    expect(find.text('Traffic Rules'), findsOneWidget);
+    expect(find.text('Consumer Protection'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'online');
+    await tester.pump();
+    expect(find.text('No topics match your search'), findsOneWidget);
+    expect(find.byType(TopicStatusBadge), findsNothing);
+
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pump();
+    expect(find.text('Traffic Rules'), findsOneWidget);
+
+    // Switching back to All keeps the selected category.
+    await tester.tap(allFilter);
+    await tester.pump();
+    expect(find.byType(TopicStatusBadge), findsOneWidget);
+    expect(find.text('Traffic Rules'), findsOneWidget);
+
+    await tester.tap(_categoryFilterChip('All'));
+    await tester.pump();
+    expect(find.byType(TopicStatusBadge), findsNWidgets(6));
+    expect(find.text('Workspace Safety'), findsOneWidget);
+    expect(find.text('Online Rights'), findsOneWidget);
+    expect(find.text('Harassment & Reporting'), findsOneWidget);
+  });
+
+  testWidgets('shows the empty state when a status filter has no matches', (
+    WidgetTester tester,
+  ) async {
+    await useTallSurface(tester);
+    final state = AppState();
+    await state.load();
+
+    await tester.pumpWidget(_buildScreen(state));
+    await tester.pumpAndSettle();
+
+    await tester.tap(_statusFilterChip('Bookmarked'));
+    await tester.pump();
+
+    expect(find.text('No topics match your search'), findsOneWidget);
+    expect(find.byType(TopicStatusBadge), findsNothing);
+    expect(_summaryValue('total', '6'), findsOneWidget);
+    expect(_summaryValue('bookmarked', '0'), findsOneWidget);
+    // Filter chips stay usable so the user can switch back.
+    expect(_statusFilterChip('All'), findsOneWidget);
+    expect(_categoryFilterChip('All'), findsOneWidget);
   });
 }

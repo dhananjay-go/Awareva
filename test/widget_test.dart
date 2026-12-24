@@ -1,4 +1,5 @@
 import 'package:awareva_app/main.dart';
+import 'package:awareva_app/screens/topic_detail_screen.dart';
 import 'package:awareva_app/screens/topic_list_screen.dart';
 import 'package:awareva_app/screens/welcome_screen.dart';
 import 'package:awareva_app/theme/app_theme.dart';
@@ -73,5 +74,25 @@ void main() {
     expect(find.byType(TopicListScreen), findsOneWidget);
     expect(find.byType(WelcomeScreen), findsNothing);
     expect(find.text('Workspace Safety'), findsOneWidget);
+  });
+
+  testWidgets('tapping a topic card opens the topic detail screen', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Explore Topics'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Workspace Safety'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TopicDetailScreen), findsOneWidget);
+    expect(find.text('Explanation'), findsOneWidget);
+    expect(find.text('Examples'), findsOneWidget);
+    expect(find.text('Key Points'), findsOneWidget);
+    expect(find.text('Law References'), findsOneWidget);
+    expect(find.text('Test your knowledge'), findsOneWidget);
+    expect(find.text('Quick Reference'), findsOneWidget);
   });
 }

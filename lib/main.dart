@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'screens/topic_detail_screen.dart';
 import 'screens/topic_list_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'state/app_state.dart';
@@ -50,7 +51,17 @@ class _MyAppState extends State<MyApp> {
   void _openTopics(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => TopicListScreen(appState: _appState),
+        builder: (_) => TopicListScreen(
+          appState: _appState,
+          onTopicTap: (topic) {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    TopicDetailScreen(topic: topic, appState: _appState),
+              ),
+            );
+          },
+        ),
       ),
     );
   }

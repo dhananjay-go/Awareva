@@ -24,6 +24,7 @@ class TopicListScreen extends StatefulWidget {
 class _TopicListScreenState extends State<TopicListScreen> {
   final _searchController = TextEditingController();
   String _selectedCategory = 'All';
+  bool _bookmarkedOnly = false;
 
   @override
   void dispose() {
@@ -41,11 +42,13 @@ class _TopicListScreenState extends State<TopicListScreen> {
     return sampleLegalTopics.where((topic) {
       final matchesCategory =
           _selectedCategory == 'All' || topic.category == _selectedCategory;
+      final matchesBookmark =
+          !_bookmarkedOnly || widget.appState.isBookmarked(topic.id);
       final matchesQuery = query.isEmpty ||
           topic.title.toLowerCase().contains(query) ||
           topic.description.toLowerCase().contains(query) ||
           topic.category.toLowerCase().contains(query);
-      return matchesCategory && matchesQuery;
+      return matchesCategory && matchesBookmark && matchesQuery;
     }).toList();
   }
 
@@ -89,15 +92,48 @@ class _TopicListScreenState extends State<TopicListScreen> {
                   ),
                 ),
               ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    Chip(
+                      avatar: const Icon(Icons.menu_book, size: 16),
+                      label: Text('${sampleLegalTopics.length} Topics'),
+                    ),
+                    Chip(
+                      avatar: const Icon(Icons.star, size: 16, color: AppTheme.gold),
+                      label: Text('${widget.appState.bookmarks.length} Saved'),
+                    ),
+                    Chip(
+                      avatar: const Icon(Icons.check_circle, size: 16, color: AppTheme.success),
+                      label: Text('${completedIds.length} Done'),
+                    ),
+                  ],
+                ),
+              ),
               SizedBox(
                 height: 44,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: _categories.length,
+                  itemCount: _categories.length + 1,
                   separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (context, index) {
-                    final category = _categories[index];
+                    if (index == 0) {
+                      return FilterChip(
+                        label: const Text('Bookmarked'),
+                        selected: _bookmarkedOnly,
+                        selectedColor: AppTheme.gold.withValues(alpha: 0.25),
+                        onSelected: (val) {
+                          setState(() {
+                            _bookmarkedOnly = val;
+                          });
+                        },
+                      );
+                    }
+                    final category = _categories[index - 1];
                     final selected = category == _selectedCategory;
                     return ChoiceChip(
                       label: Text(category),
@@ -114,18 +150,52 @@ class _TopicListScreenState extends State<TopicListScreen> {
               ),
               const SizedBox(height: 8),
               Expanded(
-                child: topics.isEmpty
-                    ? const Center(
-                        child: Text('No matching topics found.'),
-                      )
-                    : ListView(
-                        padding: const EdgeInsets.all(16),
-                        children: _buildGroupedSections(
-                          topics: topics,
-                          completedIds: completedIds,
-                          scores: scores,
-                        ),
-                      ),
+                child: RefreshIndicator(
+                  onRefresh: () => widget.appState.initialize(),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 250),
+                    child: topics.isEmpty
+                        ? ListView(
+                            key: const ValueKey('empty'),
+                            children: [
+                              const SizedBox(height: 80),
+                              const Icon(
+                                Icons.search_off,
+                                size: 56,
+                                color: Colors.black38,
+                              ),
+                              const SizedBox(height: 12),
+                              const Text(
+                                'No matching topics found.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(fontSize: 16),
+                              ),
+                              const SizedBox(height: 12),
+                              Center(
+                                child: TextButton(
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() {
+                                      _selectedCategory = 'All';
+                                      _bookmarkedOnly = false;
+                                    });
+                                  },
+                                  child: const Text('Clear Filters'),
+                                ),
+                              ),
+                            ],
+                          )
+                        : ListView(
+                            key: ValueKey('list_${topics.length}_$_selectedCategory'),
+                            padding: const EdgeInsets.all(16),
+                            children: _buildGroupedSections(
+                              topics: topics,
+                              completedIds: completedIds,
+                              scores: scores,
+                            ),
+                          ),
+                  ),
+                ),
               ),
             ],
           ),

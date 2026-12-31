@@ -34,17 +34,17 @@ class _AwarevaAppState extends State<AwarevaApp> {
   void _openTopicList(BuildContext context) {
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
-        builder: (_) => _TopicListWrapper(
+        builder: (listCtx) => _TopicListWrapper(
           appState: _appState,
           onLogout: () async {
             await _appState.logout();
-            if (!context.mounted) return;
-            Navigator.of(context).pushAndRemoveUntil(
+            if (!listCtx.mounted) return;
+            Navigator.of(listCtx).pushAndRemoveUntil(
               MaterialPageRoute<void>(builder: (ctx) => _buildWelcome(ctx)),
               (_) => false,
             );
           },
-          onTopicTap: (topic) => _openTopicDetail(context, topic),
+          onTopicTap: (topic) => _openTopicDetail(listCtx, topic),
         ),
       ),
     );

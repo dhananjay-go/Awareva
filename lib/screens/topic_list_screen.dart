@@ -118,93 +118,143 @@ class _TopicListScreenState extends State<TopicListScreen> {
                     ? const Center(
                         child: Text('No matching topics found.'),
                       )
-                    : ListView.separated(
+                    : ListView(
                         padding: const EdgeInsets.all(16),
-                        itemCount: topics.length,
-                        separatorBuilder: (_, _) => const SizedBox(height: 12),
-                        itemBuilder: (context, index) {
-                          final topic = topics[index];
-                          final isBookmarked =
-                              widget.appState.isBookmarked(topic.id);
-                          final status = ProgressUtils.getTopicStatus(
-                            topicId: topic.id,
-                            completedTopicIds: completedIds,
-                            quizScores: scores,
-                          );
-
-                          return Card(
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(20),
-                              onTap: widget.onTopicTap != null
-                                  ? () => widget.onTopicTap!(topic)
-                                  : null,
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            topic.title,
-                                            style: const TextStyle(
-                                              fontSize: 18,
-                                              fontWeight: FontWeight.bold,
-                                              color: AppTheme.navy,
-                                            ),
-                                          ),
-                                        ),
-                                        IconButton(
-                                          icon: Icon(
-                                            isBookmarked
-                                                ? Icons.star
-                                                : Icons.star_border,
-                                            color: isBookmarked
-                                                ? AppTheme.gold
-                                                : Colors.grey,
-                                          ),
-                                          onPressed: () {
-                                            widget.appState
-                                                .toggleBookmark(topic.id);
-                                          },
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      topic.description,
-                                      style: const TextStyle(
-                                        color: Colors.black87,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Row(
-                                      children: [
-                                        StatusBadge(status: status),
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          '${topic.estimatedMinutes} min read',
-                                          style: const TextStyle(
-                                            fontSize: 12,
-                                            color: Colors.black54,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        },
+                        children: _buildGroupedSections(
+                          topics: topics,
+                          completedIds: completedIds,
+                          scores: scores,
+                        ),
                       ),
               ),
             ],
           ),
         );
       },
+    );
+  }
+
+  List<Widget> _buildGroupedSections({
+    required List<Topic> topics,
+    required List<String> completedIds,
+    required Map<String, int> scores,
+  }) {
+    final inProgress = <Topic>[];
+    final notStarted = <Topic>[];
+    final completed = <Topic>[];
+
+    for (final topic in topics) {
+      final status = ProgressUtils.getTopicStatus(
+        topicId: topic.id,
+        completedTopicIds: completedIds,
+        quizScores: scores,
+      );
+      switch (status) {
+        case TopicStatus.inProgress:
+          inProgress.add(topic);
+        case TopicStatus.notStarted:
+          notStarted.add(topic);
+        case TopicStatus.completed:
+          completed.add(topic);
+      }
+    }
+
+    final sections = <(String, TopicStatus, List<Topic>)>[
+      ('Continue Learning', TopicStatus.inProgress, inProgress),
+      ('Not Started', TopicStatus.notStarted, notStarted),
+      ('Completed', TopicStatus.completed, completed),
+    ];
+
+    final widgets = <Widget>[];
+    for (final (title, status, list) in sections) {
+      if (list.isEmpty) continue;
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 8),
+          child: Text(
+            '$title (${list.length})',
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.navy,
+            ),
+          ),
+        ),
+      );
+      for (final topic in list) {
+        widgets.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _buildTopicCard(topic, status),
+          ),
+        );
+      }
+    }
+    return widgets;
+  }
+
+  Widget _buildTopicCard(Topic topic, TopicStatus status) {
+    final isBookmarked = widget.appState.isBookmarked(topic.id);
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: widget.onTopicTap != null
+            ? () => widget.onTopicTap!(topic)
+            : null,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      topic.title,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.navy,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      isBookmarked ? Icons.star : Icons.star_border,
+                      color: isBookmarked ? AppTheme.gold : Colors.grey,
+                    ),
+                    onPressed: () {
+                      widget.appState.toggleBookmark(topic.id);
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                topic.description,
+                style: const TextStyle(
+                  color: Colors.black87,
+                  fontSize: 14,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  StatusBadge(status: status),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${topic.estimatedMinutes} min read',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Colors.black54,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

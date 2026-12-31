@@ -96,6 +96,7 @@ class _AwarevaAppState extends State<AwarevaApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.light,
       home: Builder(builder: _buildWelcome),
     );
   }

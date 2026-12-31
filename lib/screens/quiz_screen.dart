@@ -29,6 +29,7 @@ class _QuizScreenState extends State<QuizScreen> {
   int _correctCount = 0;
   bool _answered = false;
   bool _showResults = false;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -50,6 +51,7 @@ class _QuizScreenState extends State<QuizScreen> {
   }
 
   Future<void> _nextQuestion() async {
+    if (_isSubmitting) return;
     if (_currentIndex + 1 < _questions.length) {
       setState(() {
         _currentIndex++;
@@ -59,6 +61,9 @@ class _QuizScreenState extends State<QuizScreen> {
       return;
     }
 
+    setState(() {
+      _isSubmitting = true;
+    });
     final pct = ProgressUtils.getQuizPercentage(
       _correctCount,
       _questions.length,
@@ -66,6 +71,7 @@ class _QuizScreenState extends State<QuizScreen> {
     await widget.appState.recordQuizScore(widget.topic.id, pct);
     if (!mounted) return;
     setState(() {
+      _isSubmitting = false;
       _showResults = true;
     });
   }

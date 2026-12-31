@@ -5,7 +5,7 @@ import 'package:rainwater_calculator/app.dart';
 void main() {
   testWidgets('App shell renders navigation', (tester) async {
     await tester.pumpWidget(const AwarevaApp());
-    expect(find.text('RainWater'), findsOneWidget);
+    expect(find.text('Awareva'), findsOneWidget);
     expect(find.text('Calculate'), findsOneWidget);
     expect(find.text('History'), findsOneWidget);
     expect(find.text('Guide'), findsOneWidget);

@@ -13,8 +13,7 @@ const List<QuizQuestion> sampleQuizQuestions = [
       'Local municipal authorities',
     ],
     correctIndex: 1,
-    explanation:
-        'Workplace safety laws require employers to supply necessary PPE and safety training without charging employees.',
+    explanation: 'Workplace safety laws require employers to supply necessary PPE and safety training without charging employees.',
   ),
   QuizQuestion(
     id: 'ws_q2',
@@ -27,8 +26,7 @@ const List<QuizQuestion> sampleQuizQuestions = [
       'Only managers are allowed to report hazards',
     ],
     correctIndex: 1,
-    explanation:
-        'Workers are legally protected against retaliation when reporting genuine workplace hazards.',
+    explanation: 'Workers are legally protected against retaliation when reporting genuine workplace hazards.',
   ),
   QuizQuestion(
     id: 'ws_q3',
@@ -41,8 +39,7 @@ const List<QuizQuestion> sampleQuizQuestions = [
       'A fine for causing a delay',
     ],
     correctIndex: 0,
-    explanation:
-        'Employees are entitled to medical care and compensation for injuries arising out of and in the course of employment.',
+    explanation: 'Employees are entitled to medical care and compensation for injuries arising out of and in the course of employment.',
   ),
   QuizQuestion(
     id: 'ws_q4',
@@ -55,8 +52,7 @@ const List<QuizQuestion> sampleQuizQuestions = [
       'Wait until an accident occurs to inspect equipment',
     ],
     correctIndex: 1,
-    explanation:
-        'Employers must identify hazards and train workers on safe procedures before assigning hazardous tasks.',
+    explanation: 'Employers must identify hazards and train workers on safe procedures before assigning hazardous tasks.',
   ),
 
   // Online Rights (4 questions)
@@ -71,8 +67,7 @@ const List<QuizQuestion> sampleQuizQuestions = [
       'A court order for every login',
     ],
     correctIndex: 1,
-    explanation:
-        'Personal data collection and sharing require clear, informed consent from the individual.',
+    explanation: 'Personal data collection and sharing require clear, informed consent from the individual.',
   ),
   QuizQuestion(
     id: 'or_q2',
@@ -85,8 +80,7 @@ const List<QuizQuestion> sampleQuizQuestions = [
       'Ignore it because online actions have no legal remedies',
     ],
     correctIndex: 1,
-    explanation:
-        'Preserving screenshots, URLs, and transaction details helps platforms and cybercrime authorities investigate.',
+    explanation: 'Preserving screenshots, URLs, and transaction details helps platforms and cybercrime authorities investigate.',
   ),
   QuizQuestion(
     id: 'or_q3',
@@ -99,8 +93,7 @@ const List<QuizQuestion> sampleQuizQuestions = [
       'Only businesses can request data corrections',
     ],
     correctIndex: 0,
-    explanation:
-        'Modern data protection frameworks grant individuals the right to access, correct, and request erasure of their personal data.',
+    explanation: 'Modern data protection frameworks grant individuals the right to access, correct, and request erasure of their personal data.',
   ),
   QuizQuestion(
     id: 'or_q4',
@@ -113,8 +106,7 @@ const List<QuizQuestion> sampleQuizQuestions = [
       'Only a civil matter with no penalties',
     ],
     correctIndex: 1,
-    explanation:
-        'Identity theft and impersonation are punishable offenses under the Information Technology Act, 2000.',
+    explanation: 'Identity theft and impersonation are punishable offenses under the Information Technology Act, 2000.',
   ),
 
   // Consumer Protection (4 questions)
@@ -129,8 +121,7 @@ const List<QuizQuestion> sampleQuizQuestions = [
       'A penalty paid by the consumer',
     ],
     correctIndex: 0,
-    explanation:
-        'Consumer protection laws entitle buyers to remedies such as repair, replacement, or refund for defective goods.',
+    explanation: 'Consumer protection laws entitle buyers to remedies such as repair, replacement, or refund for defective goods.',
   ),
   QuizQuestion(
     id: 'cp_q2',
@@ -143,13 +134,13 @@ const List<QuizQuestion> sampleQuizQuestions = [
       'Only a phone number that works once a month',
     ],
     correctIndex: 1,
-    explanation:
-        'E-commerce rules require platforms to display seller details and a grievance officer\'s contact information.',
+    explanation: 'E-commerce rules require platforms to display seller details and a grievance officer\'s contact information.',
   ),
   QuizQuestion(
     id: 'cp_q3',
     topicId: 'consumer_protection',
-    question: 'Which documents are most helpful when filing a consumer complaint?',
+    question:
+        'Which documents are most helpful when filing a consumer complaint?',
     options: [
       'Invoices, receipts, and written communication with the seller',
       'Only verbal recollections without any proof',
@@ -157,8 +148,7 @@ const List<QuizQuestion> sampleQuizQuestions = [
       'A handwritten note from a neighbor',
     ],
     correctIndex: 0,
-    explanation:
-        'Keeping invoices, receipts, and written communication provides essential proof of purchase and the dispute.',
+    explanation: 'Keeping invoices, receipts, and written communication provides essential proof of purchase and the dispute.',
   ),
   QuizQuestion(
     id: 'cp_q4',
@@ -171,7 +161,6 @@ const List<QuizQuestion> sampleQuizQuestions = [
       'Consumer commissions do not accept individual complaints',
     ],
     correctIndex: 1,
-    explanation:
-        'Consumer commissions are designed to be accessible, allowing consumers to file straightforward claims themselves.',
+    explanation: 'Consumer commissions are designed to be accessible, allowing consumers to file straightforward claims themselves.',
   ),
 ];

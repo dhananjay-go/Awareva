@@ -4,10 +4,7 @@ import '../theme/app_theme.dart';
 import '../widgets/app_button.dart';
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({
-    super.key,
-    required this.onLoginSuccess,
-  });
+  const LoginScreen({super.key, required this.onLoginSuccess});
 
   final VoidCallback onLoginSuccess;
 
@@ -44,7 +41,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!email.contains('@') || password.length < 6) {
       setState(() {
-        _errorText = 'Enter a valid email and a password of at least 6 characters.';
+        _errorText =
+            'Enter a valid email and a password of at least 6 characters.';
       });
       return;
     }

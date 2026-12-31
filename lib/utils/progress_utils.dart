@@ -1,8 +1,4 @@
-enum TopicStatus {
-  notStarted,
-  inProgress,
-  completed,
-}
+enum TopicStatus { notStarted, inProgress, completed }
 
 abstract final class ProgressUtils {
   /// Returns the quiz percentage (0-100) rounded to the nearest integer.

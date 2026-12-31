@@ -68,8 +68,12 @@ class Topic {
       isCompleted: json['isCompleted'] as bool? ?? false,
       summary: json['summary'] as String? ?? '',
       explanation: json['explanation'] as String? ?? '',
-      examples: List<String>.from(json['examples'] as List<dynamic>? ?? const []),
-      keyPoints: List<String>.from(json['keyPoints'] as List<dynamic>? ?? const []),
+      examples: List<String>.from(
+        json['examples'] as List<dynamic>? ?? const [],
+      ),
+      keyPoints: List<String>.from(
+        json['keyPoints'] as List<dynamic>? ?? const [],
+      ),
       lawRefs: List<String>.from(json['lawRefs'] as List<dynamic>? ?? const []),
     );
   }

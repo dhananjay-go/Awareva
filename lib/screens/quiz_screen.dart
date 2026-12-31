@@ -9,11 +9,7 @@ import '../utils/progress_utils.dart';
 import '../widgets/app_button.dart';
 
 class QuizScreen extends StatefulWidget {
-  const QuizScreen({
-    super.key,
-    required this.topic,
-    required this.appState,
-  });
+  const QuizScreen({super.key, required this.topic, required this.appState});
 
   final Topic topic;
   final AppState appState;
@@ -178,9 +174,7 @@ class _QuizScreenState extends State<QuizScreen> {
     final question = _questions[_currentIndex];
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text('${widget.topic.title} Quiz'),
-      ),
+      appBar: AppBar(title: Text('${widget.topic.title} Quiz')),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16),

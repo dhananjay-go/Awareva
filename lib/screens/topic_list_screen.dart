@@ -8,11 +8,7 @@ import '../utils/progress_utils.dart';
 import '../widgets/status_badge.dart';
 
 class TopicListScreen extends StatefulWidget {
-  const TopicListScreen({
-    super.key,
-    required this.appState,
-    this.onTopicTap,
-  });
+  const TopicListScreen({super.key, required this.appState, this.onTopicTap});
 
   final AppState appState;
   final ValueChanged<Topic>? onTopicTap;
@@ -44,7 +40,8 @@ class _TopicListScreenState extends State<TopicListScreen> {
           _selectedCategory == 'All' || topic.category == _selectedCategory;
       final matchesBookmark =
           !_bookmarkedOnly || widget.appState.isBookmarked(topic.id);
-      final matchesQuery = query.isEmpty ||
+      final matchesQuery =
+          query.isEmpty ||
           topic.title.toLowerCase().contains(query) ||
           topic.description.toLowerCase().contains(query) ||
           topic.category.toLowerCase().contains(query);
@@ -58,7 +55,8 @@ class _TopicListScreenState extends State<TopicListScreen> {
       listenable: widget.appState,
       builder: (context, _) {
         final topics = _filteredTopics;
-        final completedIds = widget.appState.currentUser?.completedTopicIds ?? const [];
+        final completedIds =
+            widget.appState.currentUser?.completedTopicIds ?? const [];
         final scores = widget.appState.bestScores;
 
         return Scaffold(
@@ -93,7 +91,10 @@ class _TopicListScreenState extends State<TopicListScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
                 child: Wrap(
                   spacing: 8,
                   runSpacing: 4,
@@ -103,11 +104,19 @@ class _TopicListScreenState extends State<TopicListScreen> {
                       label: Text('${sampleLegalTopics.length} Topics'),
                     ),
                     Chip(
-                      avatar: const Icon(Icons.star, size: 16, color: AppTheme.gold),
+                      avatar: const Icon(
+                        Icons.star,
+                        size: 16,
+                        color: AppTheme.gold,
+                      ),
                       label: Text('${widget.appState.bookmarks.length} Saved'),
                     ),
                     Chip(
-                      avatar: const Icon(Icons.check_circle, size: 16, color: AppTheme.success),
+                      avatar: const Icon(
+                        Icons.check_circle,
+                        size: 16,
+                        color: AppTheme.success,
+                      ),
                       label: Text('${completedIds.length} Done'),
                     ),
                   ],
@@ -186,7 +195,9 @@ class _TopicListScreenState extends State<TopicListScreen> {
                             ],
                           )
                         : ListView(
-                            key: ValueKey('list_${topics.length}_$_selectedCategory'),
+                            key: ValueKey(
+                              'list_${topics.length}_$_selectedCategory',
+                            ),
                             padding: const EdgeInsets.all(16),
                             children: _buildGroupedSections(
                               topics: topics,
@@ -304,10 +315,7 @@ class _TopicListScreenState extends State<TopicListScreen> {
               const SizedBox(height: 4),
               Text(
                 topic.description,
-                style: const TextStyle(
-                  color: Colors.black87,
-                  fontSize: 14,
-                ),
+                style: const TextStyle(color: Colors.black87, fontSize: 14),
               ),
               const SizedBox(height: 12),
               Row(
@@ -316,10 +324,7 @@ class _TopicListScreenState extends State<TopicListScreen> {
                   const SizedBox(width: 8),
                   Text(
                     '${topic.estimatedMinutes} min read',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.black54,
-                    ),
+                    style: const TextStyle(fontSize: 12, color: Colors.black54),
                   ),
                 ],
               ),

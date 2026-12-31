@@ -40,9 +40,7 @@ class _AwarevaAppState extends State<AwarevaApp> {
             await _appState.logout();
             if (!context.mounted) return;
             Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute<void>(
-                builder: (ctx) => _buildWelcome(ctx),
-              ),
+              MaterialPageRoute<void>(builder: (ctx) => _buildWelcome(ctx)),
               (_) => false,
             );
           },
@@ -61,10 +59,7 @@ class _AwarevaAppState extends State<AwarevaApp> {
           onTestKnowledge: () {
             Navigator.of(detailCtx).push(
               MaterialPageRoute<void>(
-                builder: (_) => QuizScreen(
-                  topic: topic,
-                  appState: _appState,
-                ),
+                builder: (_) => QuizScreen(topic: topic, appState: _appState),
               ),
             );
           },
@@ -121,10 +116,7 @@ class _TopicListWrapper extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       children: [
-        TopicListScreen(
-          appState: appState,
-          onTopicTap: onTopicTap,
-        ),
+        TopicListScreen(appState: appState, onTopicTap: onTopicTap),
         Positioned(
           top: MediaQuery.of(context).padding.top + 6,
           right: 8,

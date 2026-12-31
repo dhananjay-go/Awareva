@@ -4,10 +4,7 @@ import '../models/topic.dart';
 import '../theme/app_theme.dart';
 
 class QuickReferenceScreen extends StatelessWidget {
-  const QuickReferenceScreen({
-    super.key,
-    required this.topic,
-  });
+  const QuickReferenceScreen({super.key, required this.topic});
 
   final Topic topic;
 
@@ -52,7 +49,10 @@ class QuickReferenceScreen extends StatelessWidget {
                               Expanded(
                                 child: Text(
                                   point,
-                                  style: const TextStyle(fontSize: 14, height: 1.4),
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    height: 1.4,
+                                  ),
                                 ),
                               ),
                             ],
@@ -97,7 +97,10 @@ class QuickReferenceScreen extends StatelessWidget {
                               Expanded(
                                 child: Text(
                                   law,
-                                  style: const TextStyle(fontSize: 14, height: 1.4),
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    height: 1.4,
+                                  ),
                                 ),
                               ),
                             ],

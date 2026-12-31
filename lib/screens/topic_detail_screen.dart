@@ -25,7 +25,8 @@ class TopicDetailScreen extends StatelessWidget {
       listenable: appState,
       builder: (context, _) {
         final isBookmarked = appState.isBookmarked(topic.id);
-        final completedIds = appState.currentUser?.completedTopicIds ?? const [];
+        final completedIds =
+            appState.currentUser?.completedTopicIds ?? const [];
         final status = ProgressUtils.getTopicStatus(
           topicId: topic.id,
           completedTopicIds: completedIds,
@@ -55,7 +56,10 @@ class TopicDetailScreen extends StatelessWidget {
                     const SizedBox(width: 8),
                     Text(
                       '${topic.estimatedMinutes} min read',
-                      style: const TextStyle(fontSize: 13, color: Colors.black54),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Colors.black54,
+                      ),
                     ),
                   ],
                 ),
@@ -144,10 +148,7 @@ class TopicDetailScreen extends StatelessWidget {
 }
 
 class _SectionCard extends StatelessWidget {
-  const _SectionCard({
-    required this.title,
-    required this.child,
-  });
+  const _SectionCard({required this.title, required this.child});
 
   final String title;
   final Widget child;

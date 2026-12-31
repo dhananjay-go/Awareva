@@ -4,10 +4,7 @@ import '../theme/app_theme.dart';
 import '../utils/progress_utils.dart';
 
 class StatusBadge extends StatelessWidget {
-  const StatusBadge({
-    super.key,
-    required this.status,
-  });
+  const StatusBadge({super.key, required this.status});
 
   final TopicStatus status;
 
@@ -15,20 +12,20 @@ class StatusBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final (Color bg, Color fg, String label) = switch (status) {
       TopicStatus.completed => (
-          AppTheme.success.withValues(alpha: 0.14),
-          AppTheme.success,
-          ProgressUtils.topicStatusLabel(status),
-        ),
+        AppTheme.success.withValues(alpha: 0.14),
+        AppTheme.success,
+        ProgressUtils.topicStatusLabel(status),
+      ),
       TopicStatus.inProgress => (
-          AppTheme.warning.withValues(alpha: 0.14),
-          AppTheme.warning,
-          ProgressUtils.topicStatusLabel(status),
-        ),
+        AppTheme.warning.withValues(alpha: 0.14),
+        AppTheme.warning,
+        ProgressUtils.topicStatusLabel(status),
+      ),
       TopicStatus.notStarted => (
-          AppTheme.navy.withValues(alpha: 0.10),
-          AppTheme.navy,
-          ProgressUtils.topicStatusLabel(status),
-        ),
+        AppTheme.navy.withValues(alpha: 0.10),
+        AppTheme.navy,
+        ProgressUtils.topicStatusLabel(status),
+      ),
     };
 
     return Container(
@@ -39,11 +36,7 @@ class StatusBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
-          color: fg,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-        ),
+        style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w600),
       ),
     );
   }

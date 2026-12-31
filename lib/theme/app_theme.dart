@@ -18,48 +18,52 @@ abstract final class AppTheme {
   static const seed = navy;
 
   static ThemeData get light => ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: navy,
-          brightness: Brightness.light,
-          primary: navy,
-          secondary: gold,
-          surface: cream,
-          error: error,
-        ),
-        scaffoldBackgroundColor: cream,
-        appBarTheme: const AppBarTheme(
-          backgroundColor: navy,
-          foregroundColor: cream,
-          elevation: 0,
-        ),
-        cardTheme: const CardThemeData(
-          color: creamSurface,
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(20))),
-        ),
-      );
+    useMaterial3: true,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: navy,
+      brightness: Brightness.light,
+      primary: navy,
+      secondary: gold,
+      surface: cream,
+      error: error,
+    ),
+    scaffoldBackgroundColor: cream,
+    appBarTheme: const AppBarTheme(
+      backgroundColor: navy,
+      foregroundColor: cream,
+      elevation: 0,
+    ),
+    cardTheme: const CardThemeData(
+      color: creamSurface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(20)),
+      ),
+    ),
+  );
 
   static ThemeData get dark => ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: navy,
-          brightness: Brightness.dark,
-          primary: gold,
-          secondary: goldLight,
-          surface: navyLight,
-          error: error,
-        ),
-        scaffoldBackgroundColor: navy,
-        appBarTheme: const AppBarTheme(
-          backgroundColor: navy,
-          foregroundColor: cream,
-          elevation: 0,
-        ),
-        cardTheme: const CardThemeData(
-          color: navyLight,
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(20))),
-        ),
-      );
+    useMaterial3: true,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: navy,
+      brightness: Brightness.dark,
+      primary: gold,
+      secondary: goldLight,
+      surface: navyLight,
+      error: error,
+    ),
+    scaffoldBackgroundColor: navy,
+    appBarTheme: const AppBarTheme(
+      backgroundColor: navy,
+      foregroundColor: cream,
+      elevation: 0,
+    ),
+    cardTheme: const CardThemeData(
+      color: navyLight,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(20)),
+      ),
+    ),
+  );
 }

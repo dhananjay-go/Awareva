@@ -3,14 +3,17 @@ import 'package:rainwater_calculator/utils/progress_utils.dart';
 
 void main() {
   group('ProgressUtils', () {
-    test('getQuizPercentage calculates rounded percentage and handles edge cases', () {
-      expect(ProgressUtils.getQuizPercentage(3, 4), 75);
-      expect(ProgressUtils.getQuizPercentage(2, 3), 67);
-      expect(ProgressUtils.getQuizPercentage(0, 4), 0);
-      expect(ProgressUtils.getQuizPercentage(4, 4), 100);
-      expect(ProgressUtils.getQuizPercentage(1, 0), 0);
-      expect(ProgressUtils.getQuizPercentage(10, 4), 100);
-    });
+    test(
+      'getQuizPercentage calculates rounded percentage and handles edge cases',
+      () {
+        expect(ProgressUtils.getQuizPercentage(3, 4), 75);
+        expect(ProgressUtils.getQuizPercentage(2, 3), 67);
+        expect(ProgressUtils.getQuizPercentage(0, 4), 0);
+        expect(ProgressUtils.getQuizPercentage(4, 4), 100);
+        expect(ProgressUtils.getQuizPercentage(1, 0), 0);
+        expect(ProgressUtils.getQuizPercentage(10, 4), 100);
+      },
+    );
 
     test('formatScore formats score with percentage', () {
       expect(ProgressUtils.formatScore(3, 4), '3/4 (75%)');
@@ -48,9 +51,18 @@ void main() {
     });
 
     test('topicStatusLabel returns human-readable labels', () {
-      expect(ProgressUtils.topicStatusLabel(TopicStatus.notStarted), 'Not Started');
-      expect(ProgressUtils.topicStatusLabel(TopicStatus.inProgress), 'In Progress');
-      expect(ProgressUtils.topicStatusLabel(TopicStatus.completed), 'Completed');
+      expect(
+        ProgressUtils.topicStatusLabel(TopicStatus.notStarted),
+        'Not Started',
+      );
+      expect(
+        ProgressUtils.topicStatusLabel(TopicStatus.inProgress),
+        'In Progress',
+      );
+      expect(
+        ProgressUtils.topicStatusLabel(TopicStatus.completed),
+        'Completed',
+      );
     });
 
     test('formatDate and isActiveToday work with mock dates', () {

@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../models/topic.dart';
 import '../providers/app_state.dart';
 import '../theme/app_theme.dart';
+import '../utils/progress_utils.dart';
 import '../widgets/app_button.dart';
+import '../widgets/status_badge.dart';
 
 class TopicDetailScreen extends StatelessWidget {
   const TopicDetailScreen({
@@ -23,6 +25,12 @@ class TopicDetailScreen extends StatelessWidget {
       listenable: appState,
       builder: (context, _) {
         final isBookmarked = appState.isBookmarked(topic.id);
+        final completedIds = appState.currentUser?.completedTopicIds ?? const [];
+        final status = ProgressUtils.getTopicStatus(
+          topicId: topic.id,
+          completedTopicIds: completedIds,
+          quizScores: appState.bestScores,
+        );
 
         return Scaffold(
           appBar: AppBar(
@@ -41,6 +49,17 @@ class TopicDetailScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                Row(
+                  children: [
+                    StatusBadge(status: status),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${topic.estimatedMinutes} min read',
+                      style: const TextStyle(fontSize: 13, color: Colors.black54),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
                 _SectionCard(
                   title: 'Summary',
                   child: Text(
